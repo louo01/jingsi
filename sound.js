@@ -9,27 +9,27 @@ window.JingSiGame = window.JingSiGame || {};
     C6: 1046.50
   };
 
-  // 8 種場景與答題模式的豐富 32 拍四聲部編曲（主旋律 + 和弦伴奏 + 貝斯線 + 節奏打擊）
+  // 全場景與答題模式皆採用舒緩、溫暖、不急促的 32 拍柔美編曲（柔和正弦波主旋律 + 暖和弦 + 柔貝斯）
   const TRACKS = {
     plaza: {
-      name: "微笑廣場木琴晨曲",
-      stepMs: 210,
-      leadWave: "triangle",
-      leadVol: 0.036,
-      shaker: true,
-      woodblock: true,
-      // 32 steps (4小節 x 8拍): Fmaj7 - G6 - Em7 - Am7
+      name: "微笑廣場柔和晨曲",
+      stepMs: 275,
+      leadWave: "sine",
+      leadVol: 0.03,
+      shaker: false,
+      woodblock: false,
+      // Fmaj7 - G6 - Em7 - Am7
       melody: [
-        N.A4, 0, N.C5, N.E5, 0, N.D5, N.C5, N.A4,
-        N.B4, 0, N.D5, N.G5, 0, N.E5, N.D5, 0,
-        N.E5, N.G5, N.B4, 0, N.D5, N.E5, N.G5, 0,
-        N.A5, 0, N.G5, N.E5, N.C5, 0, N.D5, 0
+        N.A4, 0, N.C5, 0, N.E5, 0, N.D5, 0,
+        N.B4, 0, N.D5, 0, N.G5, 0, N.E5, 0,
+        N.E5, 0, N.D5, N.C5, N.B4, 0, N.D5, 0,
+        N.C5, 0, N.A4, 0, N.C5, 0, 0, 0
       ],
       bass: [
-        N.F3, 0, 0, N.C4, 0, 0, N.F3, 0,
-        N.G3, 0, 0, N.D4, 0, 0, N.G3, 0,
-        N.E3, 0, 0, N.B3, 0, 0, N.E3, 0,
-        N.A3, 0, 0, N.E3, N.G3, 0, N.C4, 0
+        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
+        N.G3, 0, 0, 0, N.D4, 0, 0, 0,
+        N.E3, 0, 0, 0, N.B3, 0, 0, 0,
+        N.A3, 0, 0, 0, N.E3, 0, 0, 0
       ],
       chords: {
         0: [N.F4, N.A4, N.E5],
@@ -39,24 +39,24 @@ window.JingSiGame = window.JingSiGame || {};
       }
     },
     school: {
-      name: "校園活力笛琴進行曲",
-      stepMs: 185,
+      name: "校園書香慢步曲",
+      stepMs: 265,
       leadWave: "sine",
-      leadVol: 0.038,
-      shaker: true,
-      woodblock: true,
+      leadVol: 0.03,
+      shaker: false,
+      woodblock: false,
       // Cmaj7 - G/B - Am7 - Fmaj7
       melody: [
-        N.E5, N.G5, 0, N.C5, N.D5, N.E5, 0, N.G5,
-        N.D5, 0, N.B4, N.G4, N.A4, N.B4, N.D5, 0,
-        N.C5, N.E5, 0, N.A4, N.B4, N.C5, N.E5, 0,
-        N.F5, N.E5, N.D5, N.C5, N.B4, 0, N.G4, 0
+        N.E5, 0, N.D5, 0, N.C5, 0, N.G4, 0,
+        N.B4, 0, N.D5, 0, N.G5, 0, 0, 0,
+        N.E5, 0, N.C5, 0, N.A4, 0, N.C5, 0,
+        N.D5, 0, N.C5, N.B4, N.C5, 0, 0, 0
       ],
       bass: [
-        N.C3, 0, N.G3, 0, N.C3, 0, N.G3, 0,
-        N.B3, 0, N.G3, 0, N.G3, 0, N.D4, 0,
-        N.A3, 0, N.E3, 0, N.A3, 0, N.E4, 0,
-        N.F3, 0, N.C4, 0, N.G3, 0, N.D4, 0
+        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
+        N.B3, 0, 0, 0, N.G3, 0, 0, 0,
+        N.A3, 0, 0, 0, N.E3, 0, 0, 0,
+        N.F3, 0, 0, 0, N.G3, 0, 0, 0
       ],
       chords: {
         0: [N.C4, N.E4, N.B4],
@@ -66,81 +66,77 @@ window.JingSiGame = window.JingSiGame || {};
       }
     },
     playground: {
-      name: "操場陽光跳躍節奏",
-      stepMs: 165,
-      leadWave: "triangle",
-      leadVol: 0.034,
-      shaker: true,
-      woodblock: true,
+      name: "操場微風散步曲",
+      stepMs: 260,
+      leadWave: "sine",
+      leadVol: 0.03,
+      shaker: false,
+      woodblock: false,
       melody: [
-        N.G5, 0, N.E5, N.G5, N.C6, 0, N.G5, 0,
-        N.A5, N.G5, N.F5, N.E5, N.D5, 0, N.G4, 0,
-        N.E5, 0, N.C5, N.E5, N.G5, 0, N.E5, N.C5,
-        N.D5, N.E5, N.F5, N.D5, N.C5, 0, 0, 0
+        N.G4, 0, N.C5, 0, N.E5, 0, N.D5, 0,
+        N.C5, 0, N.A4, 0, N.G4, 0, 0, 0,
+        N.A4, 0, N.C5, 0, N.D5, 0, N.E5, 0,
+        N.D5, 0, N.B4, 0, N.C5, 0, 0, 0
       ],
       bass: [
-        N.C3, 0, N.G3, N.C4, N.C3, 0, N.G3, 0,
-        N.F3, 0, N.C4, 0, N.G3, 0, N.D4, 0,
-        N.A3, 0, N.E3, N.A3, N.E3, 0, N.G3, 0,
-        N.F3, 0, N.G3, 0, N.C3, 0, N.G3, 0
+        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
+        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
+        N.A3, 0, 0, 0, N.E3, 0, 0, 0,
+        N.G3, 0, 0, 0, N.C3, 0, 0, 0
       ],
       chords: {
         0: [N.C4, N.E4, N.G4],
         8: [N.F4, N.A4, N.C5],
         16: [N.A4, N.C5, N.E5],
-        24: [N.F4, N.B4, N.D5]
+        24: [N.G4, N.B4, N.D5]
       }
     },
     home: {
-      name: "溫暖居家八音盒華爾滋",
-      stepMs: 245,
+      name: "溫暖居家八音盒",
+      stepMs: 295,
       leadWave: "sine",
-      leadVol: 0.04,
+      leadVol: 0.032,
       shaker: false,
       woodblock: false,
-      // 柔和的 Gmaj7 - Em7 - Cmaj7 - D7 溫暖家庭主題
+      // Gmaj7 - Em7 - Cmaj7 - D7
       melody: [
-        N.B4, N.D5, N.G5, 0, N.Fs5, N.D5, 0, 0,
-        N.E5, N.G5, N.B4, 0, N.D5, N.B4, 0, 0,
-        N.C5, N.E5, N.G5, 0, N.E5, N.C5, N.A4, 0,
-        N.D5, 0, N.Fs4, N.A4, N.G4, 0, 0, 0
+        N.B4, 0, N.D5, 0, N.G5, 0, N.Fs5, 0,
+        N.E5, 0, N.B4, 0, N.D5, 0, 0, 0,
+        N.C5, 0, N.E5, 0, N.G5, 0, N.E5, 0,
+        N.D5, 0, N.A4, 0, N.G4, 0, 0, 0
       ],
       bass: [
-        N.G3, 0, 0, N.D4, 0, 0, N.G3, 0,
-        N.E3, 0, 0, N.B3, 0, 0, N.E3, 0,
-        N.C3, 0, 0, N.G3, 0, 0, N.A3, 0,
-        N.D3, 0, 0, N.A3, N.G3, 0, 0, 0
+        N.G3, 0, 0, 0, N.D4, 0, 0, 0,
+        N.E3, 0, 0, 0, N.B3, 0, 0, 0,
+        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
+        N.D3, 0, 0, 0, N.G3, 0, 0, 0
       ],
       chords: {
         0: [N.G4, N.B4, N.Fs5],
-        4: [N.B4, N.D5, N.G5],
         8: [N.E4, N.G4, N.D5],
-        12: [N.G4, N.B4, N.E5],
         16: [N.C4, N.E4, N.B4],
-        20: [N.E4, N.G4, N.C5],
-        24: [N.D4, N.Fs4, N.C5],
-        28: [N.G4, N.B4, N.D5]
+        24: [N.D4, N.Fs4, N.C5]
       }
     },
     park: {
-      name: "自然公園微風田園曲",
-      stepMs: 215,
+      name: "自然公園田園輕笛",
+      stepMs: 280,
       leadWave: "sine",
-      leadVol: 0.036,
-      shaker: true,
+      leadVol: 0.03,
+      shaker: false,
       woodblock: false,
-      // Dmaj7 / 五聲田園風：D E Fs A B
+      // Dmaj7 五聲柔和曲調
       melody: [
-        N.Fs5, 0, N.E5, N.D5, N.A4, 0, N.B4, N.D5,
-        N.E5, 0, N.Fs5, N.A5, 0, N.Fs5, N.E5, 0,
-        N.B4, N.D5, N.Fs5, 0, N.E5, N.D5, N.B4, 0,
-        N.A4, 0, N.E5, N.D5, N.D5, 0, 0, 0
+        N.Fs5, 0, N.E5, 0, N.D5, 0, N.A4, 0,
+        N.B4, 0, N.D5, 0, N.E5, 0, 0, 0,
+        N.Fs5, 0, N.E5, 0, N.D5, 0, N.B4, 0,
+        N.A4, 0, N.E5, 0, N.D5, 0, 0, 0
       ],
       bass: [
-        N.D3, 0, N.A3, 0, N.D3, 0, N.A3, 0,
-        N.B3, 0, N.Fs4, 0, N.B3, 0, N.A3, 0,
-        N.G3, 0, N.D4, 0, N.G3, 0, N.D4, 0,
-        N.A3, 0, N.E4, 0, N.D3, 0, N.A3, 0
+        N.D3, 0, 0, 0, N.A3, 0, 0, 0,
+        N.B3, 0, 0, 0, N.Fs4, 0, 0, 0,
+        N.G3, 0, 0, 0, N.D4, 0, 0, 0,
+        N.A3, 0, 0, 0, N.D3, 0, 0, 0
       ],
       chords: {
         0: [N.D4, N.Fs4, N.A4],
@@ -150,38 +146,36 @@ window.JingSiGame = window.JingSiGame || {};
       }
     },
     shop: {
-      name: "微笑市集輕快波薩曲",
-      stepMs: 195,
-      leadWave: "triangle",
-      leadVol: 0.033,
-      shaker: true,
-      woodblock: true,
+      name: "微笑小舖悠閒午後曲",
+      stepMs: 270,
+      leadWave: "sine",
+      leadVol: 0.029,
+      shaker: false,
+      woodblock: false,
       melody: [
-        N.A4, N.C5, 0, N.F5, 0, N.E5, N.D5, N.C5,
-        N.Bb4, 0, N.D5, N.G5, 0, N.F5, N.D5, 0,
-        N.C5, N.E5, 0, N.G5, 0, N.F5, N.E5, N.D5,
-        N.C5, 0, N.A4, N.G4, N.F4, 0, 0, 0
+        N.A4, 0, N.C5, 0, N.F5, 0, N.E5, 0,
+        N.D5, 0, N.Bb4, 0, N.D5, 0, 0, 0,
+        N.C5, 0, N.E5, 0, N.G5, 0, N.E5, 0,
+        N.C5, 0, N.A4, 0, N.F4, 0, 0, 0
       ],
       bass: [
-        N.F3, 0, 0, N.C4, N.F3, 0, N.C4, 0,
-        N.Bb3, 0, 0, N.F3, N.Bb3, 0, N.G3, 0,
-        N.C3, 0, 0, N.G3, N.C3, 0, N.G3, 0,
-        N.F3, 0, N.C4, 0, N.F3, 0, N.C4, 0
+        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
+        N.Bb3, 0, 0, 0, N.F3, 0, 0, 0,
+        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
+        N.F3, 0, 0, 0, N.C4, 0, 0, 0
       ],
       chords: {
         0: [N.F4, N.A4, N.E5],
-        6: [N.F4, N.A4, N.C5],
         8: [N.Bb4, N.D5, N.F5],
-        14: [N.G4, N.Bb4, N.D5],
         16: [N.C4, N.E4, N.Bb4],
         24: [N.F4, N.A4, N.C5]
       }
     },
     mind: {
-      name: "靜思蓮花星夜冥想曲",
-      stepMs: 290,
+      name: "靜思蓮花平靜冥想曲",
+      stepMs: 325,
       leadWave: "sine",
-      leadVol: 0.036,
+      leadVol: 0.03,
       shaker: false,
       woodblock: false,
       melody: [
@@ -205,12 +199,11 @@ window.JingSiGame = window.JingSiGame || {};
     },
     quiz: {
       name: "靜思暖心思考曲",
-      stepMs: 265,
+      stepMs: 285,
       leadWave: "sine",
-      leadVol: 0.032,
+      leadVol: 0.03,
       shaker: false,
       woodblock: false,
-      // 溫柔舒緩的思考旋律（無急促打擊樂）：Fmaj7 - G6 - Em7 - Am7
       melody: [
         N.C5, 0, N.A4, N.C5, N.E5, 0, 0, N.D5,
         N.B4, 0, N.G4, N.B4, N.D5, 0, 0, 0,
@@ -233,7 +226,7 @@ window.JingSiGame = window.JingSiGame || {};
   };
 
   /**
-   * 溫馨箱庭音效 + 四聲部立體背景音樂合成器（純 Web Audio API）
+   * 溫馨箱庭音效 + 柔和舒緩多聲部背景音樂合成器（純 Web Audio API）
    */
   class SoundEngine {
     constructor() {
@@ -286,7 +279,7 @@ window.JingSiGame = window.JingSiGame || {};
       this.scheduleNextBgmTick();
     }
 
-    playShaker(vol = 0.012) {
+    playShaker(vol = 0.008) {
       const ctx = this.ensureContext();
       if (!ctx || !this.noiseBuffer) return;
       const now = ctx.currentTime;
@@ -316,34 +309,30 @@ window.JingSiGame = window.JingSiGame || {};
       const track = TRACKS[this.getActiveTrackKey()];
       const step = this.bgmStep % 32;
 
-      // 1. 主旋律（含泛音與柔和包絡線）
+      // 1. 柔和主旋律（長音餘韻與輕柔泛音）
       const leadNote = track.melody[step];
       if (leadNote) {
-        const dur = (track.stepMs / 1000) * 1.45;
+        const dur = (track.stepMs / 1000) * 1.9;
         this.playTone(leadNote, dur, track.leadWave, track.leadVol);
-        this.playTone(leadNote * 2, dur * 0.5, "sine", track.leadVol * 0.18);
+        this.playTone(leadNote * 2, dur * 0.55, "sine", track.leadVol * 0.14);
       }
 
       // 2. 暖色低音貝斯線
       const bassNote = track.bass[step];
       if (bassNote) {
-        this.playTone(bassNote, (track.stepMs / 1000) * 1.7, "triangle", 0.024);
+        this.playTone(bassNote, (track.stepMs / 1000) * 2.2, "sine", 0.018);
       }
 
       // 3. 柔和三和弦／七和弦伴奏鋪底
       const chordNotes = track.chords[step];
       if (chordNotes) {
         chordNotes.forEach((cn, idx) => {
-          this.playTone(cn, (track.stepMs / 1000) * 3.1, "sine", 0.011, idx * 0.014);
+          this.playTone(cn, (track.stepMs / 1000) * 3.6, "sine", 0.009, idx * 0.025);
         });
       }
 
-      // 4. 輕快沙鈴與木魚打擊節奏
       if (track.shaker && step % 2 === 1) {
-        this.playShaker(step % 4 === 3 ? 0.014 : 0.008);
-      }
-      if (track.woodblock && (step % 8 === 2 || step % 8 === 6)) {
-        this.playTone(step % 8 === 2 ? 920 : 1120, 0.032, "sine", 0.012);
+        this.playShaker(0.007);
       }
 
       this.bgmStep += 1;
@@ -400,22 +389,22 @@ window.JingSiGame = window.JingSiGame || {};
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.0008, now);
-      gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + duration + 0.025);
+      osc.stop(now + duration + 0.03);
     }
 
     playClick() {
-      this.playTone(660, 0.06, "triangle", 0.075);
-      this.playTone(880, 0.07, "triangle", 0.06, 0.03);
+      this.playTone(660, 0.06, "triangle", 0.07);
+      this.playTone(880, 0.07, "triangle", 0.055, 0.03);
     }
 
     playDiscover() {
-      this.playTone(587.33, 0.09, "triangle", 0.07, 0);
-      this.playTone(783.99, 0.12, "triangle", 0.07, 0.07);
+      this.playTone(587.33, 0.09, "sine", 0.065, 0);
+      this.playTone(783.99, 0.13, "sine", 0.065, 0.07);
     }
 
     playStep() {
@@ -423,24 +412,24 @@ window.JingSiGame = window.JingSiGame || {};
       if (now - this.lastStepAt < 250) return;
       this.lastStepAt = now;
       const pitch = 195 + Math.random() * 55;
-      this.playTone(pitch, 0.04, "sine", 0.022);
+      this.playTone(pitch, 0.04, "sine", 0.02);
     }
 
     playVoiceBlip() {
       const base = 460 + Math.random() * 240;
-      this.playTone(base, 0.042, "triangle", 0.036);
+      this.playTone(base, 0.042, "sine", 0.032);
     }
 
     playCorrect() {
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((n, idx) => {
-        this.playTone(n, 0.17, "triangle", 0.09, idx * 0.075);
+        this.playTone(n, 0.19, "sine", 0.085, idx * 0.085);
       });
     }
 
     playWrong() {
-      this.playTone(330, 0.12, "sine", 0.06, 0);
-      this.playTone(277.18, 0.16, "sine", 0.055, 0.09);
+      this.playTone(330, 0.13, "sine", 0.055, 0);
+      this.playTone(277.18, 0.17, "sine", 0.05, 0.09);
     }
 
     playStamp() {
@@ -450,7 +439,7 @@ window.JingSiGame = window.JingSiGame || {};
     playAllClear() {
       const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5];
       notes.forEach((n, idx) => {
-        this.playTone(n, 0.22, "triangle", 0.1, idx * 0.09);
+        this.playTone(n, 0.24, "sine", 0.09, idx * 0.1);
       });
     }
   }
