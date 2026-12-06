@@ -1,0 +1,15 @@
+{
+  "name": "靜思語 3D 生活大冒險",
+  "short_name": "靜思語冒險",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#8fd182",
+  "theme_color": "#4fb872",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
