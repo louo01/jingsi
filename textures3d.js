@@ -2,7 +2,7 @@ window.JingSiGame = window.JingSiGame || {};
 
 (() => {
   /**
-   * 動物森友會風格高飽和暖彩程序化紋理產生器
+   * 3D 療癒箱庭風格高飽和暖彩程序化紋理產生器
    */
   function makeCanvas(w, h) {
     const c = document.createElement("canvas");

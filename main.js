@@ -95,7 +95,7 @@
       this.elClockTime = document.getElementById("clock-time");
       this.elClockDate = document.getElementById("clock-date");
       this.elClockMusic = document.getElementById("clock-music");
-      this.elNookTime = document.getElementById("nook-phone-time");
+      this.elHandbookTime = document.getElementById("handbook-clock-time");
 
       this.elLiveCard = document.getElementById("live-intro-card");
       this.elApproachPill = document.getElementById("approach-pill");
@@ -775,7 +775,7 @@
       const dateStr = `${now.getMonth() + 1}月${now.getDate()}日 ${days[now.getDay()]} ☀️ 靜思小鎮`;
       if (this.elClockTime) this.elClockTime.textContent = `${hh}:${mm}`;
       if (this.elClockDate) this.elClockDate.textContent = dateStr;
-      if (this.elNookTime) this.elNookTime.textContent = `${hh}:${mm}`;
+      if (this.elHandbookTime) this.elHandbookTime.textContent = `${hh}:${mm}`;
     }
 
     updateMusicLabel() {

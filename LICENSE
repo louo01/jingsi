@@ -1,6 +1,6 @@
-MIT License
+MIT License (Applies to Original Game Source Code & Procedural Assets)
 
-Copyright (c) 2026 Jing Si 3D Adventure
+Copyright (c) 2026 Jing Si 3D Adventure Contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------------
+THIRD-PARTY CONTENT & NOTICES (Excluded from the MIT License above):
+
+1. Quoted Texts (《靜思語》):
+   The 50 aphorisms quoted in jingsiData.js remain the copyrighted work
+   of their original author and publisher (靜思人文 / Jing Si Publications)
+   and are included strictly for non-commercial educational purposes.
+   They are NOT licensed under the MIT License.
+
+2. Three.js (three.min.js):
+   Copyright 2010-2022 Three.js Authors
+   Licensed under the MIT License (see header in three.min.js).
+
+3. Reference Structure:
+   Scene rendering patterns were adapted from the local MIT-licensed
+   prototype folder (`動物森友會概念`).

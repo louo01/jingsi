@@ -58,7 +58,7 @@ window.JingSiGame = window.JingSiGame || {};
   }
 
   /**
-   * 《靜思語 3D 生活大冒險》動物森友會風格 3D 箱庭引擎
+   * 《靜思語 3D 生活大冒險》3D 療癒箱庭引擎
    */
   class World3DRenderer {
     constructor(canvas, minimapCanvas) {
@@ -987,7 +987,7 @@ window.JingSiGame = window.JingSiGame || {};
         ud.armR.rotation.x = swing * 0.55;
       }
 
-      // 動物森友會經典 ~26° 矮視角攝影機
+      // 3D 箱庭經典 ~26° 矮視角攝影機
       const camDestX = px;
       const camDestY = this.camHeightY || 7.6;
       const camDestZ = pz + (this.camDistZ || 12.6);

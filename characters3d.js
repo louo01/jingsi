@@ -186,7 +186,7 @@ window.JingSiGame = window.JingSiGame || {};
     const armR = buildArm(0.38);
     bodyGroup.add(armL, armR);
 
-    // ===== 頭部：1.18x 可愛動森比例五官與髮型 =====
+    // ===== 頭部：1.18x 可愛 Q 版比例五官與髮型 =====
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 1.85, 0);
     headGroup.scale.setScalar(1.18);
