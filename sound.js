@@ -204,30 +204,30 @@ window.JingSiGame = window.JingSiGame || {};
       }
     },
     quiz: {
-      name: "靜思智慧闖關進行曲",
-      stepMs: 175,
-      leadWave: "triangle",
-      leadVol: 0.034,
-      shaker: true,
-      woodblock: true,
-      // 靈巧有趣的解題思考律動：Am7 - Dm7 - G7 - Cmaj7
+      name: "靜思暖心思考曲",
+      stepMs: 265,
+      leadWave: "sine",
+      leadVol: 0.032,
+      shaker: false,
+      woodblock: false,
+      // 溫柔舒緩的思考旋律（無急促打擊樂）：Fmaj7 - G6 - Em7 - Am7
       melody: [
-        N.E5, 0, N.C5, N.E5, N.A5, 0, N.G5, N.E5,
-        N.F5, 0, N.D5, N.F5, N.A5, 0, N.G5, 0,
-        N.G5, N.F5, N.E5, N.D5, N.B4, 0, N.G4, N.B4,
-        N.C5, 0, N.E5, N.G5, N.E5, 0, N.C5, 0
+        N.C5, 0, N.A4, N.C5, N.E5, 0, 0, N.D5,
+        N.B4, 0, N.G4, N.B4, N.D5, 0, 0, 0,
+        N.E5, 0, N.D5, N.C5, N.B4, 0, N.A4, 0,
+        N.C5, 0, N.D5, N.E5, N.C5, 0, 0, 0
       ],
       bass: [
-        N.A3, 0, N.E4, 0, N.A3, 0, N.E4, 0,
-        N.D3, 0, N.A3, 0, N.D3, 0, N.A3, 0,
-        N.G3, 0, N.D4, 0, N.G3, 0, N.B3, 0,
-        N.C3, 0, N.G3, 0, N.C4, 0, N.G3, 0
+        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
+        N.G3, 0, 0, 0, N.D4, 0, 0, 0,
+        N.E3, 0, 0, 0, N.B3, 0, 0, 0,
+        N.A3, 0, 0, 0, N.G3, 0, 0, 0
       ],
       chords: {
-        0: [N.A4, N.C5, N.E5],
-        8: [N.D4, N.F4, N.A4, N.C5],
-        16: [N.G4, N.B4, N.F5],
-        24: [N.C4, N.E4, N.G4, N.B4]
+        0: [N.F4, N.A4, N.E5],
+        8: [N.G4, N.B4, N.D5],
+        16: [N.E4, N.G4, N.D5],
+        24: [N.A4, N.C5, N.E5]
       }
     }
   };
