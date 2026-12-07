@@ -934,7 +934,7 @@
       this.elNpcName.classList.toggle("done", stats.allDone);
 
       const aph = APHORISM_MAP.get(npc.aphorismId);
-      if (aph && this.elNpcAphorism) {
+      if (aph && this.elNpcAphorism && (!stats.hasQuiz || stats.allDone)) {
         this.elNpcAphorism.textContent = `🪷 靜思語：「${aph.quote}」`;
         this.elNpcAphorism.classList.remove("hidden");
       } else if (this.elNpcAphorism) {

@@ -1130,8 +1130,12 @@ window.JingSiGame = window.JingSiGame || {};
 
       ctx.font = "800 21px 'Zen Maru Gothic', 'Noto Sans TC', sans-serif";
       ctx.fillStyle = allDone ? "#15803d" : "#7c4d08";
-      const displayQuote = quote.length > 21 ? `${quote.slice(0, 20)}…` : quote;
-      ctx.fillText(`「${displayQuote}」`, 260, 88);
+      if (!hasQuiz || allDone) {
+        const displayQuote = quote.length > 21 ? `${quote.slice(0, 20)}…` : quote;
+        ctx.fillText(`「${displayQuote}」`, 260, 88);
+      } else {
+        ctx.fillText(`💬 ${npc.role}・等你來挑戰！`, 260, 88);
+      }
 
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
