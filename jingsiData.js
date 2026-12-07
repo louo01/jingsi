@@ -31,8 +31,8 @@ window.JingSiGame = window.JingSiGame || {};
     self_awareness: { name: "自我覺察", icon: "🧠", color: "#6366f1" },
     self_management: { name: "自我管理", icon: "🌊", color: "#0ea5e9" },
     social_awareness: { name: "社會覺察", icon: "💞", color: "#ec4899" },
-    relationship: { name: "人際關係", icon: "🤝", color: "#14b8a6" },
-    decision: { name: "負責決定", icon: "🧭", color: "#f59e0b" }
+    relationship: { name: "人際關係技巧", icon: "🤝", color: "#14b8a6" },
+    decision: { name: "負責任的決定", icon: "🧭", color: "#f59e0b" }
   };
 
   const APHORISMS = [
