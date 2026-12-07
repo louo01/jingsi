@@ -14,14 +14,24 @@
     PARK_BOUNDS,
     SHOP_BOUNDS,
     LOTUS_DROPS,
+    ROAD_SEGMENTS,
     getZoneAt,
     resolveMovement,
+    getNpcQuizStats,
     World3DRenderer
   } = window.JingSiGame;
 
   const SOLVED_KEY = "jingsi_solved_v1";
   const SCORE_KEY = "jingsi_score_v1";
   const DROPS_KEY = "jingsi_drops_v1";
+  const ITEMS_KEY = "jingsi_items_v1";
+  const STREAK_KEY = "jingsi_streak_v1";
+
+  const ITEM_META = {
+    eliminate: { name: "✂️ 刪除法錦囊", desc: "刪去 2 個錯誤選項" },
+    hint: { name: "💡 智慧提示燈", desc: "免費查看提示不扣分" },
+    double: { name: "🌟 雙倍積分卡", desc: "本題答對積分加倍" }
+  };
 
   const APHORISM_MAP = new Map(APHORISMS.map((a) => [a.id, a]));
   const STATION_MAP = new Map(SCENARIO_STATIONS.map((s) => [s.id, s]));
@@ -54,6 +64,8 @@
         solvedQuestions: this.loadSet(SOLVED_KEY),
         collectedDrops: this.loadSet(DROPS_KEY),
         score: this.loadNumber(SCORE_KEY),
+        items: this.loadItems(),
+        streak: this.loadNumber(STREAK_KEY),
         activeStation: null,
         nearbyNpc: null,
         moveTarget: null
@@ -67,8 +79,14 @@
       this.currentQuizStation = null;
       this.currentQuestionIdx = 0;
       this.currentHadMistake = false;
+      this.currentEliminateUsed = false;
+      this.currentHintUsed = false;
+      this.currentDoubleActive = false;
       this.currentOptions = [];
       this.handbookFilter = "all";
+      this.handbookStatus = "all";
+      this.handbookSearch = "";
+      this.activeAphorismId = null;
       this.lastZone = null;
       this.lastTime = performance.now();
 
@@ -128,10 +146,31 @@
       this.elQuizBadge = document.getElementById("quiz-status-badge");
       this.elBtnQuizNext = document.getElementById("btn-quiz-next");
 
+      this.elItemEliminate = document.getElementById("item-eliminate-count");
+      this.elItemHint = document.getElementById("item-hint-count");
+      this.elItemDouble = document.getElementById("item-double-count");
+      this.elQuizItemsBar = document.getElementById("quiz-items-bar");
+      this.elBtnUseEliminate = document.getElementById("btn-use-eliminate");
+      this.elBtnUseHint = document.getElementById("btn-use-hint");
+      this.elBtnUseDouble = document.getElementById("btn-use-double");
+      this.elQuizQtyEliminate = document.getElementById("quiz-qty-eliminate");
+      this.elQuizQtyHint = document.getElementById("quiz-qty-hint");
+      this.elQuizQtyDouble = document.getElementById("quiz-qty-double");
+
       this.elHandbookModal = document.getElementById("handbook-modal");
       this.elHandbookSummary = document.getElementById("handbook-summary");
       this.elHandbookScoreMini = document.getElementById("handbook-score-mini");
       this.elHandbookGrid = document.getElementById("handbook-grid");
+      this.elHandbookTools = document.getElementById("handbook-tools");
+      this.elHandbookTabs = document.getElementById("handbook-tabs");
+      this.elHandbookSearch = document.getElementById("handbook-search");
+      this.elAphorismDetail = document.getElementById("aphorism-detail");
+      this.elDetailStatusBadge = document.getElementById("detail-status-badge");
+      this.elDetailCatPill = document.getElementById("detail-cat-pill");
+      this.elDetailQuote = document.getElementById("detail-quote");
+      this.elDetailExplanation = document.getElementById("detail-explanation");
+      this.elDetailContext = document.getElementById("detail-context");
+      this.elBtnDetailChallenge = document.getElementById("btn-detail-challenge");
 
       this.elTeleportModal = document.getElementById("teleport-modal");
       this.elWorldMapHover = document.getElementById("worldmap-hover-info");
@@ -153,6 +192,12 @@
       window.addEventListener("orientationchange", () => setTimeout(() => this.resizeCanvas(), 140));
 
       window.addEventListener("keydown", (e) => {
+        if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+          if (e.key === "Escape") {
+            document.activeElement.blur();
+          }
+          return;
+        }
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
           e.preventDefault();
         }
@@ -164,6 +209,7 @@
           e.preventDefault();
           this.toggleModal(this.elHandbookModal);
           if (!this.elHandbookModal.classList.contains("hidden")) {
+            this.closeAphorismDetail();
             this.renderHandbook();
           }
         } else if (e.key.toLowerCase() === "m") {
@@ -240,10 +286,21 @@
         this.updateMusicLabel();
       });
 
+      document.getElementById("btn-items-info")?.addEventListener("click", () => {
+        sound.playClick();
+        const { eliminate, hint, double } = this.state.items;
+        this.showToast(`🎒 道具背包｜✂️刪除法×${eliminate} 💡提示燈×${hint} 🌟雙倍卡×${double}（拾獲地圖發光露珠、連對兩題或完成站點可獲得！）`);
+      });
+
+      this.elBtnUseEliminate?.addEventListener("click", () => this.useQuizItem("eliminate"));
+      this.elBtnUseHint?.addEventListener("click", () => this.useQuizItem("hint"));
+      this.elBtnUseDouble?.addEventListener("click", () => this.useQuizItem("double"));
+
       document.getElementById("btn-handbook").addEventListener("click", () => {
         sound.playClick();
         this.elToast.classList.add("hidden");
         this.closeAllModals();
+        this.closeAphorismDetail();
         this.renderHandbook();
         this.elHandbookModal.classList.remove("hidden");
       });
@@ -332,6 +389,51 @@
         this.renderHandbook();
       });
 
+      document.getElementById("handbook-status-filters")?.addEventListener("click", (e) => {
+        const chip = e.target.closest(".status-chip");
+        if (!chip) return;
+        sound.playClick();
+        document.querySelectorAll("#handbook-status-filters .status-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        this.handbookStatus = chip.dataset.status;
+        this.renderHandbook();
+      });
+
+      this.elHandbookSearch?.addEventListener("input", (e) => {
+        this.handbookSearch = e.target.value.trim();
+        this.renderHandbook();
+      });
+
+      document.getElementById("btn-detail-back")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeAphorismDetail();
+      });
+
+      document.getElementById("btn-detail-prev")?.addEventListener("click", () => {
+        if (!this.activeAphorismId) return;
+        sound.playClick();
+        const prevId = this.activeAphorismId <= 1 ? APHORISMS.length : this.activeAphorismId - 1;
+        this.openAphorismDetail(prevId);
+      });
+
+      document.getElementById("btn-detail-next")?.addEventListener("click", () => {
+        if (!this.activeAphorismId) return;
+        sound.playClick();
+        const nextId = this.activeAphorismId >= APHORISMS.length ? 1 : this.activeAphorismId + 1;
+        this.openAphorismDetail(nextId);
+      });
+
+      this.elBtnDetailChallenge?.addEventListener("click", () => {
+        if (!this.activeAphorismId) return;
+        const link = this.getAphorismLinkMap().get(this.activeAphorismId);
+        sound.playClick();
+        this.elHandbookModal.classList.add("hidden");
+        if (link) {
+          this.teleportTo(link.station.x, link.station.y + 60);
+          this.openStationQuiz(link.station, link.question.id);
+        }
+      });
+
       document.querySelectorAll(".teleport-card").forEach((card) => {
         card.addEventListener("click", () => {
           const zone = card.dataset.zone;
@@ -386,9 +488,10 @@
         } else if (hit && hit.type === "npc") {
           const npc = hit.item;
           const aph = APHORISM_MAP.get(npc.aphorismId);
-          if (npc.questions && npc.questions.length > 0) {
-            const solved = npc.questions.filter((q) => this.state.solvedQuestions.has(q.id)).length;
-            this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}（已完成 ${solved}/${npc.questions.length} 題）— 點擊找他挑戰！`;
+          const stats = getNpcQuizStats(npc, this.state.solvedQuestions);
+          if (stats.hasQuiz) {
+            const statusText = stats.allDone ? "✅ 已完成" : `已完成 ${stats.solved}/${stats.total} 題`;
+            this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}（${statusText}）— 點擊找他互動！`;
           } else {
             this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}：『${aph ? aph.quote : ""}』— 點擊過去找他聊聊！`;
           }
@@ -430,26 +533,16 @@
       ctx.fillStyle = "#8cd67b";
       ctx.fillRect(0, 0, W, H);
 
-      // 道路網（學校左上、操場中上、溫暖的家右上、商店左下、公園右下）
+      // 統一道路網（由 worldMap.js ROAD_SEGMENTS 提供）
       ctx.strokeStyle = "#dfc394";
       ctx.lineCap = "round";
       ctx.lineWidth = 22;
-      const drawRoad = (x1, y1, x2, y2) => {
+      for (const seg of ROAD_SEGMENTS) {
         ctx.beginPath();
-        ctx.moveTo(x1 * sx, y1 * sy);
-        ctx.lineTo(x2 * sx, y2 * sy);
+        ctx.moveTo(seg.x1 * sx, seg.y1 * sy);
+        ctx.lineTo(seg.x2 * sx, seg.y2 * sy);
         ctx.stroke();
-      };
-      drawRoad(710, 860, 710, 1080);
-      drawRoad(510, 1080, 2320, 1080);
-      drawRoad(510, 1080, 510, 1520);
-      drawRoad(1245, 520, 1600, 520);
-      drawRoad(1600, 520, 1600, 1080);
-      drawRoad(2320, 860, 2320, 1080);
-      drawRoad(2240, 1080, 2240, 1500);
-      drawRoad(1380, 1080, 1380, 960);
-      drawRoad(1380, 1080, 1380, 1560);
-      drawRoad(1380, 1560, 2240, 1560);
+      }
 
       // 區域區塊繪製
       const drawZoneRect = (b, fill, stroke, label) => {
@@ -555,8 +648,9 @@
       for (const npc of NPCS) {
         const nx = npc.x * sx;
         const ny = npc.y * sy;
-        const hasQuiz = npc.questions && npc.questions.length > 0;
-        const allDone = hasQuiz && npc.questions.every((q) => this.state.solvedQuestions.has(q.id));
+        const stats = getNpcQuizStats(npc, this.state.solvedQuestions);
+        const hasQuiz = stats.hasQuiz;
+        const allDone = stats.allDone;
 
         ctx.fillStyle = hasQuiz ? (allDone ? "#22c55e" : "#fb923c") : "#f472b6";
         ctx.strokeStyle = "#fff";
@@ -570,15 +664,15 @@
         ctx.textBaseline = "middle";
         ctx.fillText(npc.emoji, nx, ny + 0.5);
 
-        if (hasQuiz && npcShortLabels[npc.id]) {
-          const lbl = npcShortLabels[npc.id];
+        if (npcShortLabels[npc.id]) {
+          const lbl = allDone ? `${npcShortLabels[npc.id]} ✅` : npcShortLabels[npc.id];
           ctx.font = "900 10px 'Zen Maru Gothic', 'Noto Sans TC', sans-serif";
           const tw = ctx.measureText(lbl).width + 10;
-          ctx.fillStyle = "rgba(255, 247, 237, 0.94)";
+          ctx.fillStyle = allDone ? "rgba(220, 252, 231, 0.96)" : "rgba(255, 247, 237, 0.94)";
           ctx.beginPath();
           ctx.roundRect(nx - tw * 0.5, ny + 13, tw, 15, 6);
           ctx.fill();
-          ctx.fillStyle = "#9a3412";
+          ctx.fillStyle = allDone ? "#166534" : "#9a3412";
           ctx.fillText(lbl, nx, ny + 21);
         }
       }
@@ -681,6 +775,45 @@
       }
     }
 
+    loadItems() {
+      const defaults = { eliminate: 2, hint: 2, double: 1 };
+      try {
+        const raw = localStorage.getItem(ITEMS_KEY);
+        if (!raw) return { ...defaults };
+        const parsed = JSON.parse(raw);
+        return {
+          eliminate: Math.max(0, Number(parsed.eliminate ?? defaults.eliminate)),
+          hint: Math.max(0, Number(parsed.hint ?? defaults.hint)),
+          double: Math.max(0, Number(parsed.double ?? defaults.double))
+        };
+      } catch {
+        return { ...defaults };
+      }
+    }
+
+    saveItems() {
+      try {
+        localStorage.setItem(ITEMS_KEY, JSON.stringify(this.state.items));
+      } catch {
+        // ignore
+      }
+    }
+
+    saveStreak() {
+      try {
+        localStorage.setItem(STREAK_KEY, String(this.state.streak));
+      } catch {
+        // ignore
+      }
+    }
+
+    grantItem(itemKey, amount = 1) {
+      if (!ITEM_META[itemKey]) return;
+      this.state.items[itemKey] = (this.state.items[itemKey] || 0) + amount;
+      this.saveItems();
+      this.updateProgressUI();
+    }
+
     isAnyModalOpen() {
       return (
         !this.elQuizModal.classList.contains("hidden") ||
@@ -753,9 +886,15 @@
       this.saveSet(DROPS_KEY, this.state.collectedDrops);
       this.state.score += drop.points;
       this.saveScore();
-      this.updateProgressUI();
-      sound.playCorrect();
-      this.showToast(`💧 拾獲「${drop.title}」！積分 +${drop.points} 分：${drop.quote}`);
+      if (drop.rewardItem) {
+        this.grantItem(drop.rewardItem, 1);
+        sound.playItemGet();
+        this.showToast(`💧 拾獲「${drop.title}」！積分 +${drop.points} 分、獲得 ${drop.rewardLabel}！`);
+      } else {
+        this.updateProgressUI();
+        sound.playCorrect();
+        this.showToast(`💧 拾獲「${drop.title}」！積分 +${drop.points} 分：${drop.quote}`);
+      }
     }
 
     triggerEmote(emote) {
@@ -790,7 +929,9 @@
     startNpcDialogue(npc) {
       this.state.moveTarget = null;
       this.npcSession = { npc, index: 0, typing: false, fullText: "" };
-      this.elNpcName.textContent = `${npc.emoji} ${npc.name}（${npc.role}）`;
+      const stats = getNpcQuizStats(npc, this.state.solvedQuestions);
+      this.elNpcName.textContent = `${npc.emoji} ${npc.name}（${npc.role}）${stats.allDone ? "・✅ 已完成" : ""}`;
+      this.elNpcName.classList.toggle("done", stats.allDone);
 
       const aph = APHORISM_MAP.get(npc.aphorismId);
       if (aph && this.elNpcAphorism) {
@@ -801,13 +942,14 @@
       }
 
       if (this.elBtnNpcChallenge) {
-        const hasQuiz = npc.questions && npc.questions.length > 0;
-        if (hasQuiz) {
-          const solved = npc.questions.filter((q) => this.state.solvedQuestions.has(q.id)).length;
-          this.elBtnNpcChallenge.textContent = `🎯 挑戰情境題 (${solved}/${npc.questions.length})`;
+        this.elBtnNpcChallenge.classList.toggle("done-btn", stats.allDone);
+        if (npc.questions && npc.questions.length > 0) {
+          this.elBtnNpcChallenge.textContent = stats.allDone
+            ? `✅ 已完成 (${stats.solved}/${stats.total}・再複習)`
+            : `🎯 挑戰情境題 (${stats.solved}/${stats.total})`;
           this.elBtnNpcChallenge.classList.remove("hidden");
         } else if (npc.stationId) {
-          this.elBtnNpcChallenge.textContent = "🎯 挑戰這句靜思語";
+          this.elBtnNpcChallenge.textContent = stats.allDone ? "✅ 已完成（再次複習）" : "🎯 挑戰這句靜思語";
           this.elBtnNpcChallenge.classList.remove("hidden");
         } else {
           this.elBtnNpcChallenge.classList.add("hidden");
@@ -834,6 +976,7 @@
       this.npcSession.fullText = text;
       this.npcSession.typing = true;
       this.elNpcText.textContent = "";
+      sound.playNpcVoiceCue(this.npcSession.npc.id);
       let i = 0;
       this.typeTimer = setInterval(() => {
         if (!this.npcSession) {
@@ -842,7 +985,7 @@
         }
         i += 1;
         this.elNpcText.textContent = text.slice(0, i);
-        if (i % 2 === 1) sound.playVoiceBlip();
+        if (i % 10 === 0) sound.playSoftTextTick();
         if (i >= text.length) {
           clearInterval(this.typeTimer);
           this.npcSession.typing = false;
@@ -927,8 +1070,12 @@
       if (!station) return;
       this.currentQuestionIdx = idx;
       this.currentHadMistake = false;
+      this.currentEliminateUsed = false;
+      this.currentHintUsed = false;
+      this.currentDoubleActive = false;
 
       const q = station.questions[idx];
+      const aphMain = APHORISM_MAP.get(q.aphorismId);
       const alreadySolved = this.state.solvedQuestions.has(q.id);
 
       this.elQuizTabs.innerHTML = "";
@@ -972,8 +1119,13 @@
         this.elQuizOptions.appendChild(btn);
       });
 
+      this.updateQuizItemsUI(alreadySolved);
+
       if (alreadySolved) {
-        this.elQuizExplain.innerHTML = `<strong>✅ 已掌握這句靜思語！</strong>${q.explanation}`;
+        const coreExp = aphMain?.explanation
+          ? `<div class="quiz-explain-core">📖 <strong>靜思語解說：</strong>${aphMain.explanation}</div>`
+          : "";
+        this.elQuizExplain.innerHTML = `<strong>✅ 已掌握這句靜思語！</strong>${q.explanation}${coreExp}`;
         this.elQuizExplain.classList.remove("hidden");
         this.elQuizBadge.textContent = "✅ 本題已完成";
         this.elQuizBadge.classList.add("done");
@@ -987,21 +1139,122 @@
       if (this.elQuizScroll) this.elQuizScroll.scrollTop = 0;
     }
 
+    updateQuizItemsUI(alreadySolved = false) {
+      if (!this.elQuizItemsBar) return;
+      this.elQuizItemsBar.classList.toggle("hidden", alreadySolved);
+      if (alreadySolved) return;
+
+      const { eliminate, hint, double } = this.state.items;
+      if (this.elQuizQtyEliminate) this.elQuizQtyEliminate.textContent = String(eliminate);
+      if (this.elQuizQtyHint) this.elQuizQtyHint.textContent = String(hint);
+      if (this.elQuizQtyDouble) this.elQuizQtyDouble.textContent = String(double);
+
+      if (this.elBtnUseEliminate) {
+        this.elBtnUseEliminate.disabled = eliminate <= 0 || this.currentEliminateUsed;
+      }
+      if (this.elBtnUseHint) {
+        const hintVisible = !this.elQuizHint.classList.contains("hidden");
+        this.elBtnUseHint.disabled = hint <= 0 || this.currentHintUsed || hintVisible;
+      }
+      if (this.elBtnUseDouble) {
+        this.elBtnUseDouble.disabled = double <= 0 || this.currentDoubleActive;
+        this.elBtnUseDouble.classList.toggle("active-boost", this.currentDoubleActive);
+      }
+    }
+
+    useQuizItem(type) {
+      const station = this.currentQuizStation;
+      if (!station) return;
+      const q = station.questions[this.currentQuestionIdx];
+      if (!q || this.state.solvedQuestions.has(q.id)) return;
+      if ((this.state.items[type] || 0) <= 0) return;
+
+      if (type === "eliminate") {
+        if (this.currentEliminateUsed) return;
+        const wrongBtns = [...this.elQuizOptions.querySelectorAll(".quiz-option-btn")].filter(
+          (b) => !b.disabled && Number(b.dataset.aphorismId) !== q.aphorismId
+        );
+        if (wrongBtns.length === 0) return;
+
+        const targets = this.shuffleArray(wrongBtns).slice(0, 2);
+        targets.forEach((b) => {
+          b.disabled = true;
+          b.classList.add("eliminated");
+        });
+        this.currentEliminateUsed = true;
+        this.state.items.eliminate -= 1;
+        this.saveItems();
+        this.updateProgressUI();
+        this.updateQuizItemsUI(false);
+        sound.playItemUse();
+        this.showToast(`✂️ 已使用「刪除法錦囊」，幫你刪去 ${targets.length} 個錯誤選項！`);
+      } else if (type === "hint") {
+        if (this.currentHintUsed || !this.elQuizHint.classList.contains("hidden")) return;
+        this.currentHintUsed = true;
+        this.state.items.hint -= 1;
+        this.saveItems();
+        this.updateProgressUI();
+        this.elQuizHint.textContent = `💡 智慧提示燈（不扣分）：${q.hint}`;
+        this.elQuizHint.classList.remove("hidden");
+        this.updateQuizItemsUI(false);
+        sound.playItemUse();
+      } else if (type === "double") {
+        if (this.currentDoubleActive) return;
+        this.currentDoubleActive = true;
+        this.state.items.double -= 1;
+        this.saveItems();
+        this.updateProgressUI();
+        this.elQuizBadge.textContent = "🌟 雙倍積分已啟用！";
+        this.updateQuizItemsUI(false);
+        sound.playItemUse();
+        this.showToast("🌟 已啟用「雙倍積分卡」，答對本題分數加倍！");
+      }
+    }
+
     handleOptionSelect(btn, chosenId, q) {
       if (chosenId === q.aphorismId) {
         btn.classList.add("correct");
         this.elQuizOptions.querySelectorAll(".quiz-option-btn").forEach((b) => {
           b.disabled = true;
         });
+        if (this.elQuizItemsBar) this.elQuizItemsBar.classList.add("hidden");
 
         const isNewSolve = !this.state.solvedQuestions.has(q.id);
         let earned = 0;
+        let bonusMsg = "";
         if (isNewSolve) {
-          earned = this.currentHadMistake ? 100 : 150;
+          const base = this.currentHadMistake ? 100 : 150;
+          earned = this.currentDoubleActive ? base * 2 : base;
           this.state.solvedQuestions.add(q.id);
           this.saveSet(SOLVED_KEY, this.state.solvedQuestions);
           this.state.score += earned;
           this.saveScore();
+
+          // 連對兩題獎勵 & 完成站點獎勵
+          if (!this.currentHadMistake) {
+            this.state.streak += 1;
+            if (this.state.streak % 2 === 0) {
+              const pool = ["eliminate", "hint", "double"];
+              const rewardKey = pool[(this.state.streak / 2 - 1) % pool.length];
+              this.grantItem(rewardKey, 1);
+              bonusMsg = `🎁 連對 ${this.state.streak} 題獲得 ${ITEM_META[rewardKey].name}！`;
+            }
+          } else {
+            this.state.streak = 0;
+          }
+          this.saveStreak();
+
+          const stAllDone = this.currentQuizStation.questions.every((item) =>
+            this.state.solvedQuestions.has(item.id)
+          );
+          if (stAllDone && this.currentQuizStation.questions.length > 1) {
+            const rewardKey = "eliminate";
+            this.grantItem(rewardKey, 1);
+            bonusMsg = bonusMsg
+              ? `${bonusMsg} 🎊 全站完成再加贈 ${ITEM_META[rewardKey].name}！`
+              : `🎊 完成本區全部挑戰，加贈 ${ITEM_META[rewardKey].name}！`;
+          }
+
           this.updateProgressUI();
           this.updateLiveCard(this.state.activeStation);
         }
@@ -1012,12 +1265,16 @@
         } else {
           sound.playCorrect();
           if (earned > 0) {
-            this.showToast(`🌟 答對了！靜思積分 +${earned} 分 (${this.state.solvedQuestions.size}/${APHORISMS.length})`);
+            this.showToast(`🌟 答對了！靜思積分 +${earned} 分 (${this.state.solvedQuestions.size}/${APHORISMS.length}) ${bonusMsg}`);
           }
         }
 
+        const aphMain = APHORISM_MAP.get(q.aphorismId);
+        const coreExp = aphMain?.explanation
+          ? `<div class="quiz-explain-core">📖 <strong>靜思語解說：</strong>${aphMain.explanation}</div>`
+          : "";
         this.elQuizHint.classList.add("hidden");
-        this.elQuizExplain.innerHTML = `<strong>✨ 靜思語智慧解析（+${earned} 分）</strong>${q.explanation}`;
+        this.elQuizExplain.innerHTML = `<strong>✨ 靜思語智慧解析（+${earned} 分）</strong>${q.explanation}${coreExp}`;
         this.elQuizExplain.classList.remove("hidden");
         this.elQuizBadge.textContent = "✅ 答對了！";
         this.elQuizBadge.classList.add("done");
@@ -1029,11 +1286,14 @@
         }
       } else {
         this.currentHadMistake = true;
+        this.state.streak = 0;
+        this.saveStreak();
         btn.classList.add("wrong");
         btn.disabled = true;
         sound.playWrong();
         this.elQuizHint.textContent = `💡 靜思小提示：${q.hint}`;
         this.elQuizHint.classList.remove("hidden");
+        this.updateQuizItemsUI(false);
       }
     }
 
@@ -1062,31 +1322,100 @@
       if (this.elHandbookScoreMini) {
         this.elHandbookScoreMini.textContent = `${this.state.score} 分`;
       }
+      if (this.elItemEliminate) this.elItemEliminate.textContent = String(this.state.items.eliminate || 0);
+      if (this.elItemHint) this.elItemHint.textContent = String(this.state.items.hint || 0);
+      if (this.elItemDouble) this.elItemDouble.textContent = String(this.state.items.double || 0);
     }
 
-    renderHandbook() {
-      const solvedAphorismIds = new Set();
-      const aphorismToStation = new Map();
+    getAphorismLinkMap() {
+      const map = new Map();
       for (const src of ALL_CHALLENGE_SOURCES) {
         for (const q of src.questions) {
-          aphorismToStation.set(q.aphorismId, { station: src, question: q });
+          map.set(q.aphorismId, { station: src, question: q });
+        }
+      }
+      return map;
+    }
+
+    getSolvedAphorismIds() {
+      const set = new Set();
+      for (const src of ALL_CHALLENGE_SOURCES) {
+        for (const q of src.questions) {
           if (this.state.solvedQuestions.has(q.id)) {
-            solvedAphorismIds.add(q.aphorismId);
+            set.add(q.aphorismId);
           }
         }
       }
+      return set;
+    }
+
+    openAphorismDetail(aphId) {
+      const aph = APHORISM_MAP.get(aphId);
+      if (!aph || !this.elAphorismDetail) return;
+      this.activeAphorismId = aphId;
+      const unlocked = this.getSolvedAphorismIds().has(aphId);
+      const catMeta = CATEGORY_META[aph.category];
+      const link = this.getAphorismLinkMap().get(aphId);
+
+      this.elDetailStatusBadge.textContent = `第 ${aph.id} / 50 句・${unlocked ? "✅ 已學會" : "🎯 尚未挑戰"}`;
+      this.elDetailStatusBadge.classList.toggle("collected", unlocked);
+      this.elDetailCatPill.textContent = `${catMeta ? catMeta.icon : "🪷"} ${catMeta ? catMeta.name : "靜思智慧"}`;
+      this.elDetailQuote.textContent = `「${aph.quote}」`;
+      this.elDetailExplanation.textContent = aph.explanation || aph.context;
+      this.elDetailContext.textContent = aph.context;
+
+      if (this.elBtnDetailChallenge) {
+        this.elBtnDetailChallenge.classList.toggle("hidden", !link);
+        if (link) {
+          this.elBtnDetailChallenge.textContent = unlocked
+            ? `📖 再複習（${link.station.name}）`
+            : `🎯 前往挑戰（${link.station.name}）`;
+        }
+      }
+
+      this.elHandbookGrid.classList.add("hidden");
+      this.elHandbookTools?.classList.add("hidden");
+      this.elHandbookTabs?.classList.add("hidden");
+      this.elAphorismDetail.classList.remove("hidden");
+    }
+
+    closeAphorismDetail() {
+      this.activeAphorismId = null;
+      this.elAphorismDetail?.classList.add("hidden");
+      this.elHandbookGrid?.classList.remove("hidden");
+      this.elHandbookTools?.classList.remove("hidden");
+      this.elHandbookTabs?.classList.remove("hidden");
+    }
+
+    renderHandbook() {
+      const solvedAphorismIds = this.getSolvedAphorismIds();
+      const aphorismToStation = this.getAphorismLinkMap();
 
       const count = solvedAphorismIds.size;
       this.elHandbookSummary.textContent =
         count >= APHORISMS.length
-          ? "🏆 恭喜點亮全部 50 句靜思語！每一句都化為你生活中的好品德！"
-          : `已點亮 ${count} / ${APHORISMS.length} 句靜思語！點擊未解鎖卡片可直接傳送到該情境站挑戰。`;
+          ? "🏆 恭喜點亮全部 50 句靜思語！點擊任何卡片可隨時複習完整白話解說。"
+          : `已點亮 ${count} / ${APHORISMS.length} 句！點擊任何卡片即可閱讀完整白話解說，並前往情境站挑戰。`;
 
-      const list = APHORISMS.filter(
-        (a) => this.handbookFilter === "all" || a.category === this.handbookFilter
-      );
+      const keyword = (this.handbookSearch || "").toLowerCase();
+      const list = APHORISMS.filter((a) => {
+        if (this.handbookFilter !== "all" && a.category !== this.handbookFilter) return false;
+        const unlocked = solvedAphorismIds.has(a.id);
+        if (this.handbookStatus === "solved" && !unlocked) return false;
+        if (this.handbookStatus === "unsolved" && unlocked) return false;
+        if (keyword) {
+          const hay = `${a.quote} ${a.explanation || ""} ${a.context || ""}`.toLowerCase();
+          if (!hay.includes(keyword)) return false;
+        }
+        return true;
+      });
 
       this.elHandbookGrid.innerHTML = "";
+      if (list.length === 0) {
+        this.elHandbookGrid.innerHTML = `<div class="info-block" style="grid-column: 1 / -1; text-align:center;">找不到符合條件的靜思語，試試看清空搜尋或切換分類！</div>`;
+        return;
+      }
+
       for (const aph of list) {
         const unlocked = solvedAphorismIds.has(aph.id);
         const catMeta = CATEGORY_META[aph.category];
@@ -1096,19 +1425,16 @@
         card.className = `stamp-card${unlocked ? " collected" : ""}`;
         card.innerHTML = `
           <div class="stamp-card-top">
-            <span class="stamp-card-icon">${catMeta ? catMeta.icon : "🪷"}</span>
+            <span class="stamp-card-icon">${catMeta ? catMeta.icon : "🪷"} #${aph.id}</span>
             <span class="stamp-mark">${unlocked ? "✅ 已學會" : `📍 ${link ? link.station.name : "待探索"}`}</span>
           </div>
           <h4>${aph.quote}</h4>
-          <p>${aph.context}</p>
+          <p>${aph.explanation || aph.context}</p>
+          <div class="stamp-card-footer">📖 點擊閱讀完整解說 ➜</div>
         `;
         card.addEventListener("click", () => {
           sound.playClick();
-          this.elHandbookModal.classList.add("hidden");
-          if (link) {
-            this.teleportTo(link.station.x, link.station.y + 60);
-            this.openStationQuiz(link.station, link.question.id);
-          }
+          this.openAphorismDetail(aph.id);
         });
         this.elHandbookGrid.appendChild(card);
       }
@@ -1281,6 +1607,14 @@
         sound.playStep();
       } else {
         p.moving = false;
+      }
+
+      // 走過發光智慧露珠自動拾獲積分與答題道具
+      for (const drop of LOTUS_DROPS) {
+        if (!this.state.collectedDrops.has(drop.id) && Math.hypot(p.x - drop.x, p.y - drop.y) < 38) {
+          this.collectDrop(drop);
+          break;
+        }
       }
 
       // 碰到遊戲中的人物自動觸發對話與靜思語分享（離開人物範圍後才會再次觸發）

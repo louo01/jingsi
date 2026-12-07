@@ -35,7 +35,14 @@
           <span id="score-counter">0 分</span>
         </div>
 
-        <button class="ac-btn handbook-btn" id="btn-handbook" title="打開靜思語寶典與隨堂挑戰 (Tab)">
+        <button class="hud-pill items-pill" id="btn-items-info" title="答題道具（拾獲地圖智慧露珠、連對兩題或完成站點可獲得）">
+          <span>🎒</span>
+          <span>✂️<strong id="item-eliminate-count">2</strong></span>
+          <span>💡<strong id="item-hint-count">2</strong></span>
+          <span>🌟<strong id="item-double-count">1</strong></span>
+        </button>
+
+        <button class="ac-btn handbook-btn" id="btn-handbook" title="閱讀50句靜思語解說與圖鑑 (Tab)">
           <span class="btn-emoji">📖</span>
           <span class="btn-label">靜思語寶典</span>
           <span class="stamp-counter" id="progress-counter">0 / 50</span>
@@ -154,6 +161,22 @@
             <p id="quiz-story-text"></p>
           </div>
 
+          <div class="quiz-items-bar" id="quiz-items-bar">
+            <span class="quiz-items-label">🎒 答題道具：</span>
+            <button class="quiz-item-btn" id="btn-use-eliminate" type="button" title="刪除2個錯誤選項">
+              <span>✂️ 刪除法（刪2選項）</span>
+              <span class="item-qty" id="quiz-qty-eliminate">2</span>
+            </button>
+            <button class="quiz-item-btn" id="btn-use-hint" type="button" title="免費查看解答提示（不扣分）">
+              <span>💡 解答提示</span>
+              <span class="item-qty" id="quiz-qty-hint">2</span>
+            </button>
+            <button class="quiz-item-btn" id="btn-use-double" type="button" title="本題答對積分加倍">
+              <span>🌟 雙倍積分</span>
+              <span class="item-qty" id="quiz-qty-double">1</span>
+            </button>
+          </div>
+
           <div class="quiz-prompt-label">請選出最適合這個情境的「靜思語」：</div>
           <div class="quiz-options" id="quiz-options"></div>
 
@@ -183,10 +206,19 @@
         <div class="passport-header">
           <div class="passport-avatar">📖</div>
           <div class="handbook-header-text">
-            <h2>靜思語寶典・50句情境圖鑑</h2>
-            <p id="handbook-summary">在地圖中完成 50 個生活情境挑戰，點亮全部靜思語！</p>
+            <h2>靜思語寶典・50句解說與情境圖鑑</h2>
+            <p id="handbook-summary">收錄完整 50 句靜思語白話解說！點擊任一卡片即可閱讀詳解或前往挑戰。</p>
           </div>
           <button class="ac-btn accent small" id="btn-random-practice" title="從題庫隨機抽題練習">🎯 隨機練習</button>
+        </div>
+
+        <div class="handbook-tools" id="handbook-tools">
+          <input type="search" id="handbook-search" class="handbook-search" placeholder="🔍 搜尋靜思語關鍵字或生活解說..." aria-label="搜尋靜思語" />
+          <div class="handbook-status-filters" id="handbook-status-filters">
+            <button class="status-chip active" data-status="all" type="button">全部</button>
+            <button class="status-chip" data-status="solved" type="button">✅ 已學會</button>
+            <button class="status-chip" data-status="unsolved" type="button">🎯 待挑戰</button>
+          </div>
         </div>
 
         <div class="passport-tabs" id="handbook-tabs">
@@ -199,6 +231,31 @@
         </div>
 
         <div class="passport-grid" id="handbook-grid"></div>
+
+        <!-- 單句靜思語完整解說閱讀面板 -->
+        <div class="aphorism-detail hidden" id="aphorism-detail">
+          <div class="detail-top-bar">
+            <button class="ac-btn small" id="btn-detail-back" type="button">↩ 返回 50 句列表</button>
+            <span class="detail-status-badge" id="detail-status-badge">第 1 句・✅ 已學會</span>
+          </div>
+          <div class="detail-card">
+            <div class="detail-cat-pill" id="detail-cat-pill">💬 一、好話與情緒管理</div>
+            <h3 class="detail-quote" id="detail-quote">「心美，看什麼都順眼。」</h3>
+            <div class="detail-section">
+              <h4>📖 靜思語白話解說</h4>
+              <p id="detail-explanation"></p>
+            </div>
+            <div class="detail-section context-sec">
+              <h4>🌱 生活中的應用時刻</h4>
+              <p id="detail-context"></p>
+            </div>
+          </div>
+          <div class="detail-nav-bar">
+            <button class="ac-btn small" id="btn-detail-prev" type="button">◀ 上一句</button>
+            <button class="ac-btn primary small" id="btn-detail-challenge" type="button">🎯 前往挑戰情境題</button>
+            <button class="ac-btn small" id="btn-detail-next" type="button">下一句 ▶</button>
+          </div>
+        </div>
       </div>
     </div>
 

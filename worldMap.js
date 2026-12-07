@@ -52,9 +52,9 @@ window.JingSiGame = window.JingSiGame || {};
     { x: 1238, y: 600, w: 22, h: 280 }, // 東牆下段
     { x: 160, y: 858, w: 450, h: 22 }, // 南牆左側
     { x: 810, y: 858, w: 450, h: 22 }, // 南牆右側
-    // 教室與午膳區中央隔間
-    { x: 685, y: 162, w: 18, h: 140 },
-    { x: 685, y: 400, w: 18, h: 140 },
+    // 教室與午膳區中央隔間（留寬敞通道 y: 290..410）
+    { x: 685, y: 162, w: 18, h: 128 },
+    { x: 685, y: 410, w: 18, h: 130 },
     // 上方教室與下方走廊保健室隔間
     { x: 182, y: 540, w: 170, h: 16 },
     { x: 520, y: 540, w: 330, h: 16 },
@@ -68,9 +68,9 @@ window.JingSiGame = window.JingSiGame || {};
     { x: 2678, y: 160, w: 22, h: 720 }, // 東牆
     { x: 1940, y: 858, w: 270, h: 22 }, // 南牆左側
     { x: 2430, y: 858, w: 270, h: 22 }, // 南牆右側
-    // 客廳與書房隔間（上方左右）
-    { x: 2310, y: 182, w: 16, h: 125 },
-    { x: 2310, y: 415, w: 16, h: 105 },
+    // 客廳與書房隔間（留寬敞通道 y: 295..420）
+    { x: 2310, y: 182, w: 16, h: 113 },
+    { x: 2310, y: 420, w: 16, h: 100 },
     // 上方客廳書房與下方餐桌洗手間隔間
     { x: 1962, y: 520, w: 145, h: 16 },
     { x: 2245, y: 520, w: 155, h: 16 },
@@ -87,8 +87,53 @@ window.JingSiGame = window.JingSiGame || {};
     { x: 1800, y: 1924, w: 880, h: 16 }
   ];
 
-  // 商店屋舍主體碰撞
-  const SHOP_BUILDING_RECT = { x: 380, y: 1320, w: 260, h: 125 };
+  // 商店屋舍主體碰撞（位於商店廣場北側，讓出東側大道與前方人行廣場）
+  const SHOP_BUILDING_RECT = { x: 350, y: 1295, w: 260, h: 125 };
+
+  /**
+   * 全鎮統一連接走道網（單一資料來源：3D 場景、大地圖、小地圖共用，絕無建築遮擋或錯位）
+   */
+  const ROAD_SEGMENTS = [
+    // 1. 中央東西向主大道（串聯西側校園商店軸線、中央廣場、操場、公園與家門）
+    { id: "main-avenue", x1: 710, y1: 1080, x2: 2320, y2: 1080, width: 92, kind: "main" },
+    // 2. 學校南正門直通主大道
+    { id: "school-south", x1: 710, y1: 880, x2: 710, y2: 1080, width: 96, kind: "main" },
+    // 3. 西側林蔭大道南延至商店廣場（繞過商店屋舍東側，不撞牆！）
+    { id: "shop-avenue", x1: 710, y1: 1080, x2: 710, y2: 1580, width: 86, kind: "main" },
+    // 4. 商店門前步道（連接環保商店站與微笑店老闆）
+    { id: "shop-front", x1: 330, y1: 1580, x2: 710, y2: 1580, width: 84, kind: "branch" },
+    // 5. 學校東門通往操場跑道西側入口
+    { id: "school-playground", x1: 1260, y1: 520, x2: 1385, y2: 520, width: 82, kind: "branch" },
+    // 6. 操場南側入口通往主大道（不橫切跑道與草皮）
+    { id: "playground-south", x1: 1600, y1: 705, x2: 1600, y2: 1080, width: 82, kind: "branch" },
+    // 7. 溫暖的家寬敞正門大道
+    { id: "home-south", x1: 2320, y1: 880, x2: 2320, y2: 1080, width: 110, kind: "main" },
+    // 8. 中央微笑廣場通往心靈蓮花亭（衝突情緒轉折）
+    { id: "mind-north", x1: 1380, y1: 960, x2: 1380, y2: 1080, width: 76, kind: "mind" },
+    // 9. 中央微笑廣場通往心靈成長樹（挫折自我突破）
+    { id: "mind-south", x1: 1380, y1: 1080, x2: 1380, y2: 1560, width: 76, kind: "mind" },
+    // 10. 心靈成長區向東穿過公園西門通往公園中心
+    { id: "park-west", x1: 1380, y1: 1560, x2: 2240, y2: 1560, width: 78, kind: "branch" },
+    // 11. 主大道向南穿過公園北門通往公園中心
+    { id: "park-north", x1: 2240, y1: 1080, x2: 2240, y2: 1560, width: 80, kind: "branch" },
+    // 12. 公園中心往南接木橋與小鹿姐姐步道
+    { id: "park-bridge-ns", x1: 2240, y1: 1560, x2: 2240, y2: 1695, width: 72, kind: "park" },
+    { id: "park-bridge-ew", x1: 2040, y1: 1695, x2: 2315, y2: 1695, width: 68, kind: "park" }
+  ];
+
+  // 走道交會圓形廣場／門前迎賓石板平台（避免交接處破圖）
+  const PLAZA_PADS = [
+    { x: 710, y: 1080, r: 66 },
+    { x: 710, y: 1580, r: 62 },
+    { x: 1380, y: 1080, r: 112 },
+    { x: 1600, y: 1080, r: 62 },
+    { x: 2240, y: 1080, r: 64 },
+    { x: 2320, y: 1080, r: 72 },
+    { x: 1380, y: 1560, r: 58 },
+    { x: 2240, y: 1560, r: 66 },
+    { x: 2240, y: 1695, r: 52 },
+    { x: 510, y: 1580, r: 76 }
+  ];
 
   const SOLID_RECTS = [
     ...SCHOOL_WALL_SEGMENTS,
@@ -97,38 +142,107 @@ window.JingSiGame = window.JingSiGame || {};
     SHOP_BUILDING_RECT
   ];
 
+  // 智慧露珠（拾獲可得積分 + 答題道具）
   const LOTUS_DROPS = [
     {
       id: "drop-1",
       x: 1010,
-      y: 1020,
+      y: 1080,
       title: "校園銀杏露珠",
       quote: "有禮貌的小朋友，走在哪裡都會遇到微笑！",
-      points: 50
+      points: 50,
+      rewardItem: "eliminate",
+      rewardLabel: "✂️ 刪除法錦囊 ×1"
     },
     {
       id: "drop-2",
       x: 1600,
-      y: 860,
+      y: 890,
       title: "操場微風露珠",
       quote: "每天對自己說一句「我可以」，勇氣就會慢慢長大！",
-      points: 50
+      points: 50,
+      rewardItem: "hint",
+      rewardLabel: "💡 智慧提示燈 ×1"
     },
     {
       id: "drop-3",
-      x: 1850,
-      y: 1030,
+      x: 1930,
+      y: 1080,
       title: "歸途暖陽露珠",
       quote: "回家記得先給爸媽一個大微笑喔！",
-      points: 50
+      points: 50,
+      rewardItem: "eliminate",
+      rewardLabel: "✂️ 刪除法錦囊 ×1"
     },
     {
       id: "drop-4",
-      x: 2450,
-      y: 1430,
+      x: 2425,
+      y: 1530,
       title: "森林花香露珠",
       quote: "靜靜欣賞一朵花的綻放，心也會跟著變美麗。",
-      points: 50
+      points: 50,
+      rewardItem: "double",
+      rewardLabel: "🌟 雙倍積分卡 ×1"
+    },
+    {
+      id: "drop-5",
+      x: 710,
+      y: 1320,
+      title: "林蔭大道露珠",
+      quote: "走路不急不躁，心情也會像微風一樣舒服。",
+      points: 50,
+      rewardItem: "hint",
+      rewardLabel: "💡 智慧提示燈 ×1"
+    },
+    {
+      id: "drop-6",
+      x: 315,
+      y: 720,
+      title: "校園走廊露珠",
+      quote: "輕聲細語慢慢走，讓校園充滿安全與寧靜。",
+      points: 50,
+      rewardItem: "eliminate",
+      rewardLabel: "✂️ 刪除法錦囊 ×1"
+    },
+    {
+      id: "drop-7",
+      x: 1595,
+      y: 260,
+      title: "跑道朝陽露珠",
+      quote: "運動流汗後喝一口水，感謝身體陪我長大！",
+      points: 50,
+      rewardItem: "double",
+      rewardLabel: "🌟 雙倍積分卡 ×1"
+    },
+    {
+      id: "drop-8",
+      x: 2080,
+      y: 690,
+      title: "居家溫馨露珠",
+      quote: "一句溫柔的「謝謝」，是家裡最動聽的音樂。",
+      points: 50,
+      rewardItem: "hint",
+      rewardLabel: "💡 智慧提示燈 ×1"
+    },
+    {
+      id: "drop-9",
+      x: 1620,
+      y: 1560,
+      title: "心靈林道露珠",
+      quote: "深呼吸五秒鐘，生氣的烏雲就會慢慢散開。",
+      points: 50,
+      rewardItem: "eliminate",
+      rewardLabel: "✂️ 刪除法錦囊 ×1"
+    },
+    {
+      id: "drop-10",
+      x: 790,
+      y: 1650,
+      title: "環保市集露珠",
+      quote: "自備水壺少用一次性塑膠，地球每天都在微笑！",
+      points: 50,
+      rewardItem: "double",
+      rewardLabel: "🌟 雙倍積分卡 ×1"
     }
   ];
 
@@ -142,14 +256,14 @@ window.JingSiGame = window.JingSiGame || {};
       [80, 1380, "oak"], [80, 1760, "sakura"],
       [280, 65, "oak"], [620, 65, "sakura"], [960, 65, "golden"], [1320, 65, "oak"],
       [1640, 65, "sakura"], [2040, 65, "oak"], [2360, 65, "golden"], [2640, 65, "sakura"],
-      // 中央大道與心靈花園林蔭
-      [1110, 990, "golden"], [1780, 960, "sakura"],
-      [1120, 1460, "oak"], [1640, 1340, "golden"], [1200, 1780, "oak"], [1620, 1780, "sakura"],
-      // 商店區周邊
-      [230, 1340, "oak"], [820, 1350, "sakura"], [240, 1800, "golden"], [820, 1800, "oak"],
+      // 中央大道與心靈花園林蔭（保持道路淨空）
+      [1110, 965, "golden"], [1780, 965, "sakura"],
+      [1120, 1440, "oak"], [1660, 1340, "golden"], [1200, 1780, "oak"], [1620, 1780, "sakura"],
+      // 商店區周邊（讓開 x=710 大道與商店門前廣場）
+      [210, 1330, "oak"], [845, 1340, "sakura"], [220, 1810, "golden"], [845, 1810, "oak"],
       // 自然公園（右下）林木
-      [1920, 1310, "sakura"], [2520, 1300, "oak"], [2560, 1520, "golden"],
-      [1930, 1820, "oak"], [2540, 1820, "sakura"],
+      [1920, 1310, "sakura"], [2520, 1300, "oak"], [2560, 1500, "golden"],
+      [1930, 1820, "oak"], [2540, 1850, "sakura"],
       // 東側外圍
       [2745, 340, "oak"], [2745, 760, "sakura"], [2745, 1340, "golden"], [2745, 1760, "oak"]
     ];
@@ -167,11 +281,11 @@ window.JingSiGame = window.JingSiGame || {};
     const colors = ["#ff9bb3", "#ffe066", "#ffffff", "#c5b4ff", "#ffb085"];
     const list = [];
     const seeds = [
-      [240, 1020], [520, 1010], [920, 1010], [1260, 940],
+      [240, 1005], [520, 995], [920, 995], [1255, 940],
       [1520, 940], [2060, 960], [2540, 960],
-      [1240, 1420], [1520, 1420], [1280, 1620], [1500, 1620],
-      [2040, 1420], [2160, 1340], [2380, 1360], [2080, 1740],
-      [240, 1620], [760, 1620]
+      [1240, 1410], [1520, 1410], [1260, 1650], [1520, 1650],
+      [2040, 1410], [2135, 1330], [2380, 1360], [2080, 1800],
+      [240, 1690], [835, 1690]
     ];
     seeds.forEach(([x, y], i) => {
       list.push({ x, y, color: colors[i % colors.length], phase: i * 0.65 });
@@ -201,63 +315,69 @@ window.JingSiGame = window.JingSiGame || {};
   function resolveMovement(nx, ny, radius = 16) {
     let x = Math.max(40, Math.min(WORLD_WIDTH - 40, nx));
     let y = Math.max(40, Math.min(WORLD_HEIGHT - 40, ny));
-
-    for (const r of SOLID_RECTS) {
-      const closestX = Math.max(r.x, Math.min(x, r.x + r.w));
-      const closestY = Math.max(r.y, Math.min(y, r.y + r.h));
-      const dx = x - closestX;
-      const dy = y - closestY;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < radius * radius) {
-        const dist = Math.sqrt(distSq) || 0.001;
-        const overlap = radius - dist;
-        x += (dx / dist) * overlap;
-        y += (dy / dist) * overlap;
-      }
-    }
-
-    for (const t of TREES) {
-      const dx = x - t.x;
-      const dy = y - (t.y + 8);
-      const minDist = radius + 14;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < minDist * minDist) {
-        const dist = Math.sqrt(distSq) || 0.001;
-        const overlap = minDist - dist;
-        x += (dx / dist) * overlap;
-        y += (dy / dist) * overlap;
-      }
-    }
-
     const npcsList = window.JingSiGame.NPCS || [];
-    for (const npc of npcsList) {
-      const dx = x - npc.x;
-      const dy = y - npc.y;
-      const minDist = radius + 20;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < minDist * minDist) {
-        const dist = Math.sqrt(distSq) || 0.001;
-        const overlap = minDist - dist;
-        x += (dx / dist) * overlap;
-        y += (dy / dist) * overlap;
-      }
-    }
 
-    // 自然公園生態小池塘（位於右下區 x: 2470, y: 1710，木棧橋 x: 2310..2410 可走過）
-    const onParkBridge = x >= 2305 && x <= 2410 && y >= 1640 && y <= 1750;
-    if (!onParkBridge) {
-      const lx = 2470;
-      const ly = 1710;
-      const rx = 112 + radius;
-      const ry = 82 + radius;
-      const nxNorm = (x - lx) / rx;
-      const nyNorm = (y - ly) / ry;
-      const ellDist = Math.hypot(nxNorm, nyNorm);
-      if (ellDist < 1) {
-        const safeDist = ellDist || 0.001;
-        x = lx + (nxNorm / safeDist) * rx;
-        y = ly + (nyNorm / safeDist) * ry;
+    // 執行兩輪碰撞推離，讓走道轉角與門框滑動更平順不會卡死
+    for (let pass = 0; pass < 2; pass++) {
+      for (const r of SOLID_RECTS) {
+        const closestX = Math.max(r.x, Math.min(x, r.x + r.w));
+        const closestY = Math.max(r.y, Math.min(y, r.y + r.h));
+        const dx = x - closestX;
+        const dy = y - closestY;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < radius * radius) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const overlap = radius - dist;
+          x += (dx / dist) * overlap;
+          y += (dy / dist) * overlap;
+        }
       }
+
+      for (const t of TREES) {
+        const dx = x - t.x;
+        const dy = y - (t.y + 8);
+        const minDist = radius + 14;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < minDist * minDist) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const overlap = minDist - dist;
+          x += (dx / dist) * overlap;
+          y += (dy / dist) * overlap;
+        }
+      }
+
+      for (const npc of npcsList) {
+        const dx = x - npc.x;
+        const dy = y - npc.y;
+        const minDist = radius + 20;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < minDist * minDist) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const overlap = minDist - dist;
+          x += (dx / dist) * overlap;
+          y += (dy / dist) * overlap;
+        }
+      }
+
+      // 自然公園生態小池塘（木棧橋 x: 2295..2430, y: 1640..1755 可順暢走過）
+      const onParkBridge = x >= 2295 && x <= 2430 && y >= 1640 && y <= 1755;
+      if (!onParkBridge) {
+        const lx = 2470;
+        const ly = 1710;
+        const rx = 112 + radius;
+        const ry = 82 + radius;
+        const nxNorm = (x - lx) / rx;
+        const nyNorm = (y - ly) / ry;
+        const ellDist = Math.hypot(nxNorm, nyNorm);
+        if (ellDist < 1) {
+          const safeDist = ellDist || 0.001;
+          x = lx + (nxNorm / safeDist) * rx;
+          y = ly + (nyNorm / safeDist) * ry;
+        }
+      }
+
+      x = Math.max(40, Math.min(WORLD_WIDTH - 40, x));
+      y = Math.max(40, Math.min(WORLD_HEIGHT - 40, y));
     }
 
     return { x, y };
@@ -275,6 +395,8 @@ window.JingSiGame = window.JingSiGame || {};
     HOME_WALL_SEGMENTS,
     PARK_FENCE_SEGMENTS,
     SHOP_BUILDING_RECT,
+    ROAD_SEGMENTS,
+    PLAZA_PADS,
     LOTUS_DROPS,
     TREES,
     FLOWERS,
