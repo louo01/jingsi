@@ -415,62 +415,9 @@ window.JingSiGame = window.JingSiGame || {};
       this.playTone(pitch, 0.04, "sine", 0.02);
     }
 
-    /**
-     * 溫潤自然的角色開口提示音（柔美木琴／豎琴雙音和弦，無高頻急促跳音）
-     */
-    playNpcVoiceCue(npcId = "") {
-      const profiles = {
-        "npc-dad": [261.63, 329.63],           // 沉穩溫暖 C4 -> E4
-        "npc-mom": [293.66, 369.99],           // 柔和親切 D4 -> F#4
-        "npc-teacher": [329.63, 392.00],       // 知性溫雅 E4 -> G4
-        "npc-nurse": [349.23, 440.00],         // 安心溫柔 F4 -> A4
-        "npc-shopkeeper": [293.66, 392.00],    // 爽朗和善 D4 -> G4
-        "npc-guide": [329.63, 440.00],         // 清新自然 E4 -> A4
-        "npc-angel": [392.00, 523.25],         // 清亮祥和 G4 -> C5
-        "npc-hallway-boy": [349.23, 392.00],   // 朝氣少年 F4 -> G4
-        "npc-playground-girl": [392.00, 440.00], // 輕快活力 G4 -> A4
-        "npc-cleaner": [349.23, 440.00]
-      };
-      const [n1, n2] = profiles[npcId] || [329.63, 392.00];
-      this.playTone(n1, 0.24, "sine", 0.045, 0);
-      this.playTone(n1 * 0.5, 0.22, "sine", 0.015, 0);
-      this.playTone(n2, 0.30, "sine", 0.042, 0.09);
-    }
-
-    /**
-     * 極輕柔的翻頁文字微聲（固定柔和低音量，不模仿語音跳動）
-     */
-    playSoftTextTick() {
-      const ctx = this.ensureContext();
-      if (!ctx || !this.noiseBuffer) return;
-      const now = ctx.currentTime;
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(1100, now);
-      filter.Q.setValueAtTime(1.5, now);
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0004, now);
-      gain.gain.linearRampToValueAtTime(0.012, now + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.032);
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      src.start(now);
-      src.stop(now + 0.035);
-    }
-
-    playItemUse() {
-      this.playTone(523.25, 0.12, "triangle", 0.06, 0);
-      this.playTone(659.25, 0.14, "sine", 0.065, 0.06);
-      this.playTone(783.99, 0.22, "sine", 0.07, 0.12);
-    }
-
-    playItemGet() {
-      this.playTone(587.33, 0.12, "sine", 0.065, 0);
-      this.playTone(783.99, 0.14, "sine", 0.065, 0.07);
-      this.playTone(1046.5, 0.24, "sine", 0.075, 0.14);
+    playVoiceBlip() {
+      const base = 460 + Math.random() * 240;
+      this.playTone(base, 0.042, "sine", 0.032);
     }
 
     playCorrect() {
