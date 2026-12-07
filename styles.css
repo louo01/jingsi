@@ -397,6 +397,13 @@ html, body {
   border-top: 2px dashed #eadec0;
 }
 
+.live-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .key-hint {
   font-size: 12px;
   font-weight: 700;
@@ -1064,6 +1071,17 @@ kbd {
   color: #166534;
 }
 
+.quiz-explain-empathy {
+  margin-top: 7px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fdf2f8;
+  border: 1.5px solid #fbcfe8;
+  font-size: 12.8px;
+  color: #9d174d;
+  font-weight: 800;
+}
+
 @keyframes gentleShake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-5px); }
@@ -1168,6 +1186,36 @@ kbd {
   margin-bottom: 12px;
 }
 
+.handbook-sel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.sel-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.sel-stat-chip.practiced {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
 .handbook-tools {
   display: flex;
   align-items: center;
@@ -1260,10 +1308,26 @@ kbd {
   gap: 12px;
 }
 
+.detail-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .detail-cat-pill {
   align-self: flex-start;
   background: #e9fbf0;
   color: #166534;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.detail-sel-pill {
+  background: #eef2ff;
+  color: #3730a3;
   font-size: 12px;
   font-weight: 900;
   padding: 4px 12px;
@@ -1291,6 +1355,32 @@ kbd {
 .detail-section.context-sec {
   background: #f0fdf4;
   border-color: #bbf7d0;
+}
+
+.detail-section.empathy-sec {
+  background: #fdf2f8;
+  border-color: #fbcfe8;
+}
+
+.detail-practice-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.practice-btn.checked {
+  background: #16a34a;
+  border-color: #86efac;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #15803d;
+}
+
+.detail-practice-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ac-text-soft);
 }
 
 .detail-section h4 {
@@ -1408,9 +1498,112 @@ kbd {
 .stamp-card-footer {
   margin-top: auto;
   padding-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   font-size: 11px;
   font-weight: 900;
   color: #2563eb;
+}
+
+.stamp-sel-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.stamp-practice-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+/* Lotus Breathing Modal */
+.breath-sheet {
+  width: min(520px, 100%);
+  text-align: center;
+  gap: 12px;
+}
+
+.breath-sheet h2 {
+  font-size: 20px;
+  font-weight: 900;
+  color: #6b21a8;
+}
+
+.breath-lead {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ac-text-soft);
+  font-weight: 700;
+}
+
+.breath-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 12px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #faf5ff 0%, #f0fdf4 100%);
+  border: 2.5px solid #e9d5ff;
+}
+
+.breath-circle {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fbcfe8 0%, #f472b6 58%, #c084fc 100%);
+  border: 4px solid #fffdf4;
+  box-shadow: 0 0 0 8px rgba(244, 114, 182, 0.2), 0 10px 24px rgba(168, 85, 247, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(0.86);
+  transition: transform 3.8s ease-in-out, box-shadow 3.8s ease-in-out;
+}
+
+.breath-circle.inhale {
+  transform: scale(1.24);
+  box-shadow: 0 0 0 18px rgba(192, 132, 252, 0.28), 0 14px 32px rgba(168, 85, 247, 0.35);
+}
+
+.breath-circle.exhale {
+  transform: scale(0.82);
+  box-shadow: 0 0 0 6px rgba(110, 231, 183, 0.26), 0 6px 16px rgba(16, 185, 129, 0.22);
+}
+
+.breath-lotus {
+  font-size: 46px;
+  line-height: 1;
+}
+
+.breath-phase-text {
+  font-size: 16.5px;
+  font-weight: 900;
+  color: #581c87;
+  margin-top: 6px;
+}
+
+.breath-sub-text {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ac-text-soft);
+}
+
+.breath-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .teleport-sheet,

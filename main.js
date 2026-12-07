@@ -2,6 +2,7 @@
   const {
     APHORISMS,
     CATEGORY_META,
+    SEL_META,
     SCENARIO_STATIONS,
     NPCS,
     ZONE_META,
@@ -26,6 +27,10 @@
   const DROPS_KEY = "jingsi_drops_v1";
   const ITEMS_KEY = "jingsi_items_v1";
   const STREAK_KEY = "jingsi_streak_v1";
+  const PRACTICED_KEY = "jingsi_practiced_v1";
+  const PRACTICED_REWARD_KEY = "jingsi_practiced_reward_v1";
+  const GREETED_KEY = "jingsi_greeted_v1";
+  const BREATH_COUNT_KEY = "jingsi_breath_count_v1";
 
   const ITEM_META = {
     eliminate: { name: "✂️ 刪除法錦囊", desc: "刪去 2 個錯誤選項" },
@@ -66,10 +71,17 @@
         score: this.loadNumber(SCORE_KEY),
         items: this.loadItems(),
         streak: this.loadNumber(STREAK_KEY),
+        practicedAphorisms: this.loadSet(PRACTICED_KEY),
+        practicedRewarded: this.loadSet(PRACTICED_REWARD_KEY),
+        greetedNpcs: this.loadSet(GREETED_KEY),
+        breathRewards: this.loadNumber(BREATH_COUNT_KEY),
         activeStation: null,
         nearbyNpc: null,
         moveTarget: null
       };
+
+      this.breathTimers = [];
+      this.breathRunning = false;
 
       this.keys = new Set();
       this.joyVec = { x: 0, y: 0 };
@@ -123,6 +135,7 @@
       this.elLiveTitle = document.getElementById("live-title");
       this.elLiveDesc = document.getElementById("live-desc");
       this.elBtnLiveExplore = document.getElementById("btn-live-explore");
+      this.elBtnLiveBreathe = document.getElementById("btn-live-breathe");
 
       this.elNpcBox = document.getElementById("npc-dialogue");
       this.elNpcName = document.getElementById("npc-nameplate");
@@ -161,16 +174,28 @@
       this.elHandbookSummary = document.getElementById("handbook-summary");
       this.elHandbookScoreMini = document.getElementById("handbook-score-mini");
       this.elHandbookGrid = document.getElementById("handbook-grid");
+      this.elHandbookSelBar = document.getElementById("handbook-sel-bar");
       this.elHandbookTools = document.getElementById("handbook-tools");
       this.elHandbookTabs = document.getElementById("handbook-tabs");
       this.elHandbookSearch = document.getElementById("handbook-search");
       this.elAphorismDetail = document.getElementById("aphorism-detail");
       this.elDetailStatusBadge = document.getElementById("detail-status-badge");
       this.elDetailCatPill = document.getElementById("detail-cat-pill");
+      this.elDetailSelPill = document.getElementById("detail-sel-pill");
       this.elDetailQuote = document.getElementById("detail-quote");
       this.elDetailExplanation = document.getElementById("detail-explanation");
+      this.elDetailEmpathySec = document.getElementById("detail-empathy-sec");
+      this.elDetailEmpathy = document.getElementById("detail-empathy");
       this.elDetailContext = document.getElementById("detail-context");
+      this.elBtnDetailPractice = document.getElementById("btn-detail-practice");
+      this.elDetailPracticeHint = document.getElementById("detail-practice-hint");
       this.elBtnDetailChallenge = document.getElementById("btn-detail-challenge");
+
+      this.elBreathModal = document.getElementById("breath-modal");
+      this.elBreathCircle = document.getElementById("breath-circle");
+      this.elBreathPhaseText = document.getElementById("breath-phase-text");
+      this.elBreathSubText = document.getElementById("breath-sub-text");
+      this.elBtnBreathStart = document.getElementById("btn-breath-start");
 
       this.elTeleportModal = document.getElementById("teleport-modal");
       this.elWorldMapHover = document.getElementById("worldmap-hover-info");
@@ -350,6 +375,30 @@
         if (this.state.activeStation) {
           this.openStationQuiz(this.state.activeStation);
         }
+      });
+
+      this.elBtnLiveBreathe?.addEventListener("click", () => {
+        sound.playClick();
+        this.openBreathModal();
+      });
+
+      document.getElementById("btn-close-breath")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeBreathModal();
+      });
+
+      document.getElementById("btn-breath-done")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeBreathModal();
+      });
+
+      this.elBtnBreathStart?.addEventListener("click", () => {
+        this.startBreathingExercise();
+      });
+
+      this.elBtnDetailPractice?.addEventListener("click", () => {
+        if (!this.activeAphorismId) return;
+        this.toggleAphorismPractice(this.activeAphorismId);
       });
 
       document.getElementById("btn-mobile-action").addEventListener("click", () => {
@@ -819,7 +868,8 @@
         !this.elQuizModal.classList.contains("hidden") ||
         !this.elHandbookModal.classList.contains("hidden") ||
         !this.elTeleportModal.classList.contains("hidden") ||
-        !this.elWelcomeModal.classList.contains("hidden")
+        !this.elWelcomeModal.classList.contains("hidden") ||
+        (this.elBreathModal && !this.elBreathModal.classList.contains("hidden"))
       );
     }
 
@@ -828,6 +878,7 @@
       this.elHandbookModal.classList.add("hidden");
       this.elTeleportModal.classList.add("hidden");
       this.elWelcomeModal.classList.add("hidden");
+      this.closeBreathModal();
       sound.setQuizMusic(false);
       this.updateMusicLabel();
     }
@@ -904,6 +955,138 @@
       this.emoteTimer = setTimeout(() => {
         this.state.player.emote = null;
       }, 2100);
+
+      // 方案 5：靠近夥伴時按表情可主動打招呼／致敬，不打斷移動並獲得溫暖回饋
+      const { x, y } = this.state.player;
+      let nearestNpc = null;
+      let bestDist = Infinity;
+      for (const npc of NPCS) {
+        const d = Math.hypot(x - npc.x, y - npc.y);
+        if (d <= 155 && d < bestDist) {
+          bestDist = d;
+          nearestNpc = npc;
+        }
+      }
+      if (!nearestNpc) return;
+
+      const replyEmojis = { "😊": "💖", "🙏": "🙏", "🪷": "🌸", "💡": "✨" };
+      const replyLines = {
+        "😊": "看到你的微笑，一整天的心情都變明亮了！",
+        "🙏": "謝謝你很有禮貌地打招呼，真是位貼心的好孩子！",
+        "🪷": "口說好話、心存善念，我們一起把這份溫暖傳出去！",
+        "💡": "好點子閃閃發亮呢，繼續保持這份好奇心與勇氣喔！"
+      };
+      this.renderer.triggerVillagerReaction(nearestNpc.id, replyEmojis[emote] || "💖");
+
+      let greetBonus = "";
+      if (!this.state.greetedNpcs.has(nearestNpc.id)) {
+        this.state.greetedNpcs.add(nearestNpc.id);
+        this.saveSet(GREETED_KEY, this.state.greetedNpcs);
+        this.state.score += 25;
+        this.saveScore();
+        greetBonus = "（初次友善問候 +25 分！）";
+        if (this.state.greetedNpcs.size % 3 === 0) {
+          this.grantItem("hint", 1);
+          sound.playItemGet();
+          greetBonus = `（已親切問候 ${this.state.greetedNpcs.size} 位夥伴，+25 分並獲贈 💡 智慧提示燈 ×1！）`;
+        } else {
+          this.updateProgressUI();
+        }
+      }
+      this.showToast(`${nearestNpc.emoji} ${nearestNpc.name}：「${replyLines[emote] || "你好呀！"}」${greetBonus}`);
+    }
+
+    clearBreathTimers() {
+      for (const tid of this.breathTimers) clearTimeout(tid);
+      this.breathTimers = [];
+      this.breathRunning = false;
+    }
+
+    openBreathModal() {
+      if (!this.elBreathModal) return;
+      this.clearBreathTimers();
+      this.elBreathCircle?.classList.remove("inhale", "exhale");
+      if (this.elBreathPhaseText) this.elBreathPhaseText.textContent = "準備好了嗎？按下方按鈕開始";
+      if (this.elBreathSubText) {
+        const rem = Math.max(0, 3 - this.state.breathRewards);
+        this.elBreathSubText.textContent =
+          rem > 0
+            ? `吸氣 4 秒 🌬️ → 吐氣 4 秒 🕊️（完成送答題道具，還可領取 ${rem} 次）`
+            : "吸氣 4 秒 🌬️ → 吐氣 4 秒 🕊️（隨時都能回來深呼吸放鬆喔！）";
+      }
+      if (this.elBtnBreathStart) {
+        this.elBtnBreathStart.disabled = false;
+        this.elBtnBreathStart.textContent = "🌬️ 開始 16 秒蓮花呼吸";
+      }
+      this.elBreathModal.classList.remove("hidden");
+    }
+
+    closeBreathModal() {
+      this.clearBreathTimers();
+      this.elBreathCircle?.classList.remove("inhale", "exhale");
+      this.elBreathModal?.classList.add("hidden");
+    }
+
+    startBreathingExercise() {
+      if (this.breathRunning || !this.elBreathModal) return;
+      this.clearBreathTimers();
+      this.breathRunning = true;
+      if (this.elBtnBreathStart) {
+        this.elBtnBreathStart.disabled = true;
+        this.elBtnBreathStart.textContent = "🪷 蓮花呼吸進行中…";
+      }
+
+      const phases = [
+        { delay: 0, cls: "inhale", text: "第 1 次・慢慢吸氣（4 秒）🌬️", sub: "把心裡的煩躁輕輕吸進來、交給微風…", tone: 392.0 },
+        { delay: 3900, cls: "exhale", text: "第 1 次・緩緩吐氣（4 秒）🕊️", sub: "肩膀放輕鬆，把緊繃和不開心慢慢吐出去…", tone: 293.66 },
+        { delay: 7800, cls: "inhale", text: "第 2 次・深深吸氣（4 秒）🌬️", sub: "感受陽光與平靜慢慢充滿胸口…", tone: 440.0 },
+        { delay: 11700, cls: "exhale", text: "第 2 次・舒緩吐氣（4 秒）🕊️", sub: "心靜下來之後，腦袋也變得更清楚囉！", tone: 329.63 }
+      ];
+
+      phases.forEach((ph) => {
+        const tid = setTimeout(() => {
+          if (!this.breathRunning) return;
+          this.elBreathCircle?.classList.remove("inhale", "exhale");
+          void this.elBreathCircle?.offsetWidth;
+          this.elBreathCircle?.classList.add(ph.cls);
+          if (this.elBreathPhaseText) this.elBreathPhaseText.textContent = ph.text;
+          if (this.elBreathSubText) this.elBreathSubText.textContent = ph.sub;
+          sound.playTone(ph.tone, 0.45, "sine", 0.045);
+        }, ph.delay);
+        this.breathTimers.push(tid);
+      });
+
+      const doneTid = setTimeout(() => {
+        if (!this.breathRunning) return;
+        this.breathRunning = false;
+        this.elBreathCircle?.classList.remove("inhale", "exhale");
+        this.state.score += 30;
+        this.saveScore();
+        let rewardText = "✨ 練習完成！心靈平靜積分 +30 分";
+        if (this.state.breathRewards < 3) {
+          const rewardKey = this.state.breathRewards % 2 === 0 ? "hint" : "eliminate";
+          this.state.breathRewards += 1;
+          try {
+            localStorage.setItem(BREATH_COUNT_KEY, String(this.state.breathRewards));
+          } catch {
+            // ignore
+          }
+          this.grantItem(rewardKey, 1);
+          sound.playItemGet();
+          rewardText = `🕊️ 呼吸平靜完成！+30 分並獲得 ${ITEM_META[rewardKey].name}！`;
+        } else {
+          this.updateProgressUI();
+          sound.playCorrect();
+        }
+        if (this.elBreathPhaseText) this.elBreathPhaseText.textContent = "🪷 內心找回平靜了！";
+        if (this.elBreathSubText) this.elBreathSubText.textContent = rewardText;
+        if (this.elBtnBreathStart) {
+          this.elBtnBreathStart.disabled = false;
+          this.elBtnBreathStart.textContent = "🔄 再練習一次";
+        }
+        this.showToast(rewardText);
+      }, 15600);
+      this.breathTimers.push(doneTid);
     }
 
     updateClock() {
@@ -1125,7 +1308,10 @@
         const coreExp = aphMain?.explanation
           ? `<div class="quiz-explain-core">📖 <strong>靜思語解說：</strong>${aphMain.explanation}</div>`
           : "";
-        this.elQuizExplain.innerHTML = `<strong>✅ 已掌握這句靜思語！</strong>${q.explanation}${coreExp}`;
+        const empathyExp = aphMain?.empathy
+          ? `<div class="quiz-explain-empathy">💞 <strong>換位思考：</strong>${aphMain.empathy}</div>`
+          : "";
+        this.elQuizExplain.innerHTML = `<strong>✅ 已掌握這句靜思語！</strong>${q.explanation}${coreExp}${empathyExp}`;
         this.elQuizExplain.classList.remove("hidden");
         this.elQuizBadge.textContent = "✅ 本題已完成";
         this.elQuizBadge.classList.add("done");
@@ -1194,7 +1380,9 @@
         this.state.items.hint -= 1;
         this.saveItems();
         this.updateProgressUI();
-        this.elQuizHint.textContent = `💡 智慧提示燈（不扣分）：${q.hint}`;
+        const aphMain = APHORISM_MAP.get(q.aphorismId);
+        const empLine = aphMain?.empathy ? ` ｜ 💞 ${aphMain.empathy}` : "";
+        this.elQuizHint.textContent = `💡 智慧提示燈（不扣分）：${q.hint}${empLine}`;
         this.elQuizHint.classList.remove("hidden");
         this.updateQuizItemsUI(false);
         sound.playItemUse();
@@ -1273,8 +1461,11 @@
         const coreExp = aphMain?.explanation
           ? `<div class="quiz-explain-core">📖 <strong>靜思語解說：</strong>${aphMain.explanation}</div>`
           : "";
+        const empathyExp = aphMain?.empathy
+          ? `<div class="quiz-explain-empathy">💞 <strong>換位思考：</strong>${aphMain.empathy}</div>`
+          : "";
         this.elQuizHint.classList.add("hidden");
-        this.elQuizExplain.innerHTML = `<strong>✨ 靜思語智慧解析（+${earned} 分）</strong>${q.explanation}${coreExp}`;
+        this.elQuizExplain.innerHTML = `<strong>✨ 靜思語智慧解析（+${earned} 分）</strong>${q.explanation}${coreExp}${empathyExp}`;
         this.elQuizExplain.classList.remove("hidden");
         this.elQuizBadge.textContent = "✅ 答對了！";
         this.elQuizBadge.classList.add("done");
@@ -1354,15 +1545,34 @@
       if (!aph || !this.elAphorismDetail) return;
       this.activeAphorismId = aphId;
       const unlocked = this.getSolvedAphorismIds().has(aphId);
+      const practiced = this.state.practicedAphorisms.has(aphId);
       const catMeta = CATEGORY_META[aph.category];
+      const selMeta = SEL_META && SEL_META[aph.sel];
       const link = this.getAphorismLinkMap().get(aphId);
 
       this.elDetailStatusBadge.textContent = `第 ${aph.id} / 50 句・${unlocked ? "✅ 已學會" : "🎯 尚未挑戰"}`;
       this.elDetailStatusBadge.classList.toggle("collected", unlocked);
       this.elDetailCatPill.textContent = `${catMeta ? catMeta.icon : "🪷"} ${catMeta ? catMeta.name : "靜思智慧"}`;
+      if (this.elDetailSelPill && selMeta) {
+        this.elDetailSelPill.textContent = `${selMeta.icon} SEL 素養：${selMeta.name}`;
+      }
       this.elDetailQuote.textContent = `「${aph.quote}」`;
       this.elDetailExplanation.textContent = aph.explanation || aph.context;
+      if (this.elDetailEmpathySec && this.elDetailEmpathy) {
+        this.elDetailEmpathySec.classList.toggle("hidden", !aph.empathy);
+        this.elDetailEmpathy.textContent = aph.empathy || "";
+      }
       this.elDetailContext.textContent = aph.context;
+
+      if (this.elBtnDetailPractice) {
+        this.elBtnDetailPractice.classList.toggle("checked", practiced);
+        this.elBtnDetailPractice.textContent = practiced ? "✅ 今天有做到！" : "🌱 我今天有試著做到！";
+      }
+      if (this.elDetailPracticeHint) {
+        this.elDetailPracticeHint.textContent = practiced
+          ? `已記錄實踐（累積 ${this.state.practicedAphorisms.size}/50 項）`
+          : "第一次實踐打卡可得 +20 成長積分";
+      }
 
       if (this.elBtnDetailChallenge) {
         this.elBtnDetailChallenge.classList.toggle("hidden", !link);
@@ -1374,6 +1584,7 @@
       }
 
       this.elHandbookGrid.classList.add("hidden");
+      this.elHandbookSelBar?.classList.add("hidden");
       this.elHandbookTools?.classList.add("hidden");
       this.elHandbookTabs?.classList.add("hidden");
       this.elAphorismDetail.classList.remove("hidden");
@@ -1383,19 +1594,57 @@
       this.activeAphorismId = null;
       this.elAphorismDetail?.classList.add("hidden");
       this.elHandbookGrid?.classList.remove("hidden");
+      this.elHandbookSelBar?.classList.remove("hidden");
       this.elHandbookTools?.classList.remove("hidden");
       this.elHandbookTabs?.classList.remove("hidden");
+    }
+
+    toggleAphorismPractice(aphId) {
+      const key = String(aphId);
+      if (this.state.practicedAphorisms.has(aphId)) {
+        this.state.practicedAphorisms.delete(aphId);
+        sound.playClick();
+      } else {
+        this.state.practicedAphorisms.add(aphId);
+        if (!this.state.practicedRewarded.has(key)) {
+          this.state.practicedRewarded.add(key);
+          this.saveSet(PRACTICED_REWARD_KEY, this.state.practicedRewarded);
+          this.state.score += 20;
+          this.saveScore();
+          this.updateProgressUI();
+          sound.playCorrect();
+          this.showToast(`🌱 好棒！記錄今日生活實踐，獲得 +20 成長積分！（已實踐 ${this.state.practicedAphorisms.size}/50 句）`);
+        } else {
+          sound.playClick();
+        }
+      }
+      this.saveSet(PRACTICED_KEY, this.state.practicedAphorisms);
+      this.openAphorismDetail(aphId);
+      this.renderHandbook();
+    }
+
+    renderHandbookSelBar(solvedAphorismIds) {
+      if (!this.elHandbookSelBar || !SEL_META) return;
+      const chips = [];
+      for (const [selKey, meta] of Object.entries(SEL_META)) {
+        const items = APHORISMS.filter((a) => a.sel === selKey);
+        const solvedCount = items.filter((a) => solvedAphorismIds.has(a.id)).length;
+        chips.push(`<span class="sel-stat-chip">${meta.icon} ${meta.name} ${solvedCount}/${items.length}</span>`);
+      }
+      chips.push(`<span class="sel-stat-chip practiced">🌱 生活實踐 ${this.state.practicedAphorisms.size}/50</span>`);
+      this.elHandbookSelBar.innerHTML = chips.join("");
     }
 
     renderHandbook() {
       const solvedAphorismIds = this.getSolvedAphorismIds();
       const aphorismToStation = this.getAphorismLinkMap();
+      this.renderHandbookSelBar(solvedAphorismIds);
 
       const count = solvedAphorismIds.size;
       this.elHandbookSummary.textContent =
         count >= APHORISMS.length
-          ? "🏆 恭喜點亮全部 50 句靜思語！點擊任何卡片可隨時複習完整白話解說。"
-          : `已點亮 ${count} / ${APHORISMS.length} 句！點擊任何卡片即可閱讀完整白話解說，並前往情境站挑戰。`;
+          ? "🏆 恭喜點亮全部 50 句靜思語！點擊任何卡片可隨時複習完整白話解說與實踐打卡。"
+          : `已點亮 ${count} / ${APHORISMS.length} 句！點擊任何卡片即可閱讀解說、同理心視角與實踐打卡。`;
 
       const keyword = (this.handbookSearch || "").toLowerCase();
       const list = APHORISMS.filter((a) => {
@@ -1404,7 +1653,7 @@
         if (this.handbookStatus === "solved" && !unlocked) return false;
         if (this.handbookStatus === "unsolved" && unlocked) return false;
         if (keyword) {
-          const hay = `${a.quote} ${a.explanation || ""} ${a.context || ""}`.toLowerCase();
+          const hay = `${a.quote} ${a.explanation || ""} ${a.context || ""} ${a.empathy || ""}`.toLowerCase();
           if (!hay.includes(keyword)) return false;
         }
         return true;
@@ -1418,7 +1667,9 @@
 
       for (const aph of list) {
         const unlocked = solvedAphorismIds.has(aph.id);
+        const practiced = this.state.practicedAphorisms.has(aph.id);
         const catMeta = CATEGORY_META[aph.category];
+        const selMeta = SEL_META && SEL_META[aph.sel];
         const link = aphorismToStation.get(aph.id);
 
         const card = document.createElement("div");
@@ -1430,7 +1681,10 @@
           </div>
           <h4>${aph.quote}</h4>
           <p>${aph.explanation || aph.context}</p>
-          <div class="stamp-card-footer">📖 點擊閱讀完整解說 ➜</div>
+          <div class="stamp-card-footer">
+            <span>${selMeta ? `<span class="stamp-sel-tag">${selMeta.icon} ${selMeta.name}</span>` : ""} ${practiced ? `<span class="stamp-practice-tag">🌱 已實踐</span>` : ""}</span>
+            <span>📖 詳解 ➜</span>
+          </div>
         `;
         card.addEventListener("click", () => {
           sound.playClick();
@@ -1560,6 +1814,9 @@
       this.elLiveIcon.textContent = st.icon;
       this.elLiveTitle.textContent = st.name;
       this.elLiveDesc.textContent = st.shortDesc;
+      if (this.elBtnLiveBreathe) {
+        this.elBtnLiveBreathe.classList.toggle("hidden", st.zone !== "mind");
+      }
       this.elLiveCard.classList.remove("hidden");
     }
 

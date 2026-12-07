@@ -95,10 +95,13 @@
       </div>
       <div class="live-card-footer">
         <span class="key-hint" id="live-hint">按 <kbd>空白鍵</kbd> 或點擊開始回答靜思語情境題</span>
-        <button class="ac-btn primary small" id="btn-live-explore">
-          <span>挑戰靜思語情境</span>
-          <span>➜</span>
-        </button>
+        <div class="live-footer-actions">
+          <button class="ac-btn accent small hidden" id="btn-live-breathe" type="button">🕊️ 蓮花呼吸練習</button>
+          <button class="ac-btn primary small" id="btn-live-explore">
+            <span>挑戰靜思語情境</span>
+            <span>➜</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -123,10 +126,10 @@
     </div>
 
     <div id="reactions-bar" aria-label="角色互動表情">
-      <button class="react-btn" data-emote="🪷" title="靜思好話">🪷</button>
-      <button class="react-btn" data-emote="🙏" title="感恩鞠躬">🙏</button>
-      <button class="react-btn" data-emote="😊" title="和顏悅色">😊</button>
-      <button class="react-btn" data-emote="💡" title="智慧閃現">💡</button>
+      <button class="react-btn" data-emote="🪷" title="靜思好話（靠近夥伴可互動問候）">🪷</button>
+      <button class="react-btn" data-emote="🙏" title="感恩鞠躬（靠近夥伴可互動問候）">🙏</button>
+      <button class="react-btn" data-emote="😊" title="和顏悅色（靠近夥伴可互動問候）">😊</button>
+      <button class="react-btn" data-emote="💡" title="智慧閃現（靠近夥伴可互動問候）">💡</button>
     </div>
 
     <!-- Mobile Touch Controls -->
@@ -212,6 +215,8 @@
           <button class="ac-btn accent small" id="btn-random-practice" title="從題庫隨機抽題練習">🎯 隨機練習</button>
         </div>
 
+        <div class="handbook-sel-bar" id="handbook-sel-bar"></div>
+
         <div class="handbook-tools" id="handbook-tools">
           <input type="search" id="handbook-search" class="handbook-search" placeholder="🔍 搜尋靜思語關鍵字或生活解說..." aria-label="搜尋靜思語" />
           <div class="handbook-status-filters" id="handbook-status-filters">
@@ -239,15 +244,26 @@
             <span class="detail-status-badge" id="detail-status-badge">第 1 句・✅ 已學會</span>
           </div>
           <div class="detail-card">
-            <div class="detail-cat-pill" id="detail-cat-pill">💬 一、好話與情緒管理</div>
+            <div class="detail-pills-row">
+              <div class="detail-cat-pill" id="detail-cat-pill">💬 一、好話與情緒管理</div>
+              <div class="detail-sel-pill" id="detail-sel-pill">🧠 SEL：自我覺察</div>
+            </div>
             <h3 class="detail-quote" id="detail-quote">「心美，看什麼都順眼。」</h3>
             <div class="detail-section">
               <h4>📖 靜思語白話解說</h4>
               <p id="detail-explanation"></p>
             </div>
+            <div class="detail-section empathy-sec" id="detail-empathy-sec">
+              <h4>💞 換位思考・心裡的小聲音</h4>
+              <p id="detail-empathy"></p>
+            </div>
             <div class="detail-section context-sec">
               <h4>🌱 生活中的應用時刻</h4>
               <p id="detail-context"></p>
+            </div>
+            <div class="detail-practice-row">
+              <button class="ac-btn small practice-btn" id="btn-detail-practice" type="button">🌱 我今天有試著做到！</button>
+              <span class="detail-practice-hint" id="detail-practice-hint">點一下記錄你的生活實踐</span>
             </div>
           </div>
           <div class="detail-nav-bar">
@@ -367,6 +383,27 @@
 
         <button class="ac-btn primary big-start" id="btn-start-game">出發展開靜思冒險！ 🎒</button>
         <p class="welcome-disclaimer">※ 本作為非官方教育互動創作，與相關基金會或團體無官方隸屬或授權關係；收錄之《靜思語》文句著作權屬原著者／靜思人文所有，僅供非營利教育教學使用。</p>
+      </div>
+    </div>
+
+    <!-- Lotus Breathing Calming Mini-Exercise Modal -->
+    <div id="breath-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="ac-modal breath-sheet">
+        <button class="modal-close" id="btn-close-breath" aria-label="關閉">✕</button>
+        <div class="modal-ribbon">🪷 社會情緒學習・自我情緒調節練習</div>
+        <h2>🕊️ 靜思心靈亭・蓮花呼吸 3 步驟</h2>
+        <p class="breath-lead">生氣、緊張或想哭的時候，跟著螢幕上的蓮花光環慢慢吸氣、慢慢吐氣，只要 2 個循環就能找回平靜，還能獲得答題小道具喔！</p>
+        <div class="breath-stage">
+          <div class="breath-circle" id="breath-circle">
+            <span class="breath-lotus">🪷</span>
+          </div>
+          <div class="breath-phase-text" id="breath-phase-text">準備好了嗎？按下方按鈕開始</div>
+          <div class="breath-sub-text" id="breath-sub-text">吸氣 4 秒 🌬️ → 吐氣 4 秒 🕊️（共 2 次循環）</div>
+        </div>
+        <div class="breath-actions">
+          <button class="ac-btn primary" id="btn-breath-start" type="button">🌬️ 開始 16 秒蓮花呼吸</button>
+          <button class="ac-btn" id="btn-breath-done" type="button">回到地圖探索</button>
+        </div>
       </div>
     </div>
 
