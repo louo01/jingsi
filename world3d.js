@@ -689,7 +689,7 @@ window.JingSiGame = window.JingSiGame || {};
       this.scene.add(flagPole);
 
       addBox(this.scene, 8.2, 0.68, 0.55, 710 * S, 3.25, 875 * S, 0x2563eb, 0.55);
-      const schoolSign = this.makeSignSprite("🏫 靜思幸福小學", "#2563eb", "#ffffff");
+      const schoolSign = this.makeSignSprite("🏫 幸福小學", "#2563eb", "#ffffff");
       schoolSign.position.set(710 * S, 4.2, 875 * S);
       this.scene.add(schoolSign);
 

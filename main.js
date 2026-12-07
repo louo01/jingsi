@@ -559,7 +559,7 @@
         ctx.fillText(label, b.x * sx + 10, b.y * sy + 20);
       };
 
-      drawZoneRect(SCHOOL_BOUNDS, "#fce8cc", "#d97706", "🏫 一、靜思幸福小學（教室/午餐/打掃/走廊/保健室）");
+      drawZoneRect(SCHOOL_BOUNDS, "#fce8cc", "#d97706", "🏫 一、幸福小學（教室/午餐/打掃/走廊/保健室）");
       drawZoneRect(PLAYGROUND_BOUNDS, "#f8d4c4", "#e76f51", "🏃 學校操場");
       drawZoneRect(HOME_BOUNDS, "#fdf0d5", "#e07a5f", "🏡 二、溫暖的家（客廳/書房/餐桌）");
       drawZoneRect(SHOP_BOUNDS, "#d9effc", "#2a9d8f", "🛍️ 三、微笑環保商店");
