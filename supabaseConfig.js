@@ -1,7 +1,7 @@
 /**
  * Supabase ?²ç«¯ç©å??’è?æ¦œè¨­å®šè? REST å­˜å?æ¨¡ç?ï¼ˆç??œæ??ç«¯?å»ºç½®ç?ï¼? * è«‹å??¨ç? Supabase Project URL ??anon public key å¡«å…¥ä¸‹æ–¹è¨­å?ï¼? * ä¸¦æ–¼ Supabase SQL Editor ?·è? supabase_setup.sql å»ºç?è³‡æ?è¡¨ã€? */
 window.JingSiSupabaseConfig = {
-  url: "https://qmtplnrzubrbmvpshsnp.supabase.co/rest/v1/"
+  url: "https://qmtplnrzubrbmvpshsnp.supabase.co/"
   anonKey: "sb_publishable_LOOdwFKQpIS5O2agWpZAdA_tSQmobYj"
   table: "jingsi_leaderboard"
 };
