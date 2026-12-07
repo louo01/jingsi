@@ -17,7 +17,7 @@
     RECYCLE_RESOURCE_META,
     EXCHANGE_RECIPES,
     RECYCLE_STATION,
-    RECYCLE_DROPS,
+    RECYCLE_SPAWN_ZONES,
     ROAD_SEGMENTS,
     getZoneAt,
     resolveMovement,
@@ -40,7 +40,9 @@
   const SESSION_ID_KEY = "jingsi_session_id_v1";
 
   const RESOURCE_TYPES = ["bottle", "paper", "can", "battery", "plastic"];
-  const RESOURCE_RESPAWN_MS = 40000;
+  const MAX_ACTIVE_RECYCLE_ITEMS = 12;
+  const SPAWN_DELAY_MIN_MS = 10000;
+  const SPAWN_DELAY_MAX_MS = 32000;
 
   const ITEM_META = {
     eliminate: { name: "✂️ 刪除法錦囊", desc: "刪去 2 個錯誤選項" },
@@ -78,7 +80,7 @@
         npcs: NPCS,
         solvedQuestions: this.loadSet(SOLVED_KEY),
         resources: this.loadResources(),
-        resourceCooldowns: new Map(),
+        activeResources: [],
         totalRecycled: this.loadNumber(RECYCLED_TOTAL_KEY),
         score: this.loadNumber(SCORE_KEY),
         playerName: this.loadPlayerName(),
@@ -116,8 +118,11 @@
       this.handbookSearch = "";
       this.activeAphorismId = null;
       this.lastZone = null;
+      this.nextResourceSpawnAt = 0;
+      this.resourceSeq = 1;
       this.lastTime = performance.now();
 
+      this.initDynamicResources();
       this.cacheDom();
       this.detectTouchDevice();
       this.bindEvents();
@@ -420,8 +425,8 @@
         sound.playClick();
         const next = this.state.player.avatarStyle === "boy" ? "girl" : "boy";
         const names = {
-          boy: "👦 活力小男生（藍POLO衫＋白長褲）",
-          girl: "👧 氣質小女生（藍POLO衫＋白長褲）"
+          boy: "👦 活力小男生",
+          girl: "👧 氣質小女生"
         };
         this.state.player.avatarStyle = next;
         document.querySelectorAll(".avatar-opt").forEach((b) => {
@@ -807,11 +812,8 @@
       ctx.textAlign = "center";
       ctx.fillText("🌻 微笑中央廣場", 1380 * sx, 1125 * sy);
 
-      // 繪製可回收資源點（未拾取 / 已重生）
-      const nowMs = Date.now();
-      for (const drop of (RECYCLE_DROPS || [])) {
-        const until = this.state.resourceCooldowns.get(drop.id) || 0;
-        if (nowMs < until) continue;
+      // 繪製目前於小鎮隨機出現中的可回收資源點
+      for (const drop of (this.state.activeResources || [])) {
         const meta = RECYCLE_RESOURCE_META?.[drop.type];
         ctx.fillStyle = meta ? meta.color : "#38bdf8";
         ctx.strokeStyle = "#ffffff";
@@ -1345,10 +1347,8 @@
 
       if (this.isAnyModalOpen()) return;
 
-      const nowMs = Date.now();
-      for (const drop of (RECYCLE_DROPS || [])) {
-        const until = this.state.resourceCooldowns.get(drop.id) || 0;
-        if (nowMs >= until && Math.hypot(this.state.player.x - drop.x, this.state.player.y - drop.y) < 48) {
+      for (const drop of (this.state.activeResources || [])) {
+        if (Math.hypot(this.state.player.x - drop.x, this.state.player.y - drop.y) < 48) {
           this.collectResource(drop);
           return;
         }
@@ -1371,8 +1371,85 @@
       }
     }
 
+    initDynamicResources() {
+      this.state.activeResources = [];
+      const zones = this.shuffleArray(RECYCLE_SPAWN_ZONES || []);
+      // 確保至少 2 個隨機點位在中央廣場周邊可視範圍，其餘隨機散布全鎮
+      const plazaIds = new Set(["sp-1", "sp-2", "sp-3"]);
+      const plazaZones = this.shuffleArray(zones.filter((z) => plazaIds.has(z.id))).slice(0, 2);
+      const otherZones = zones.filter((z) => !plazaZones.some((p) => p.id === z.id));
+      const picked = [...plazaZones, ...otherZones].slice(0, MAX_ACTIVE_RECYCLE_ITEMS);
+
+      picked.forEach((zone, idx) => {
+        const type = RESOURCE_TYPES[idx % RESOURCE_TYPES.length];
+        this.spawnAtZone(zone, type, false);
+      });
+      this.scheduleNextResourceSpawn();
+    }
+
+    scheduleNextResourceSpawn() {
+      const delay = SPAWN_DELAY_MIN_MS + Math.random() * (SPAWN_DELAY_MAX_MS - SPAWN_DELAY_MIN_MS);
+      this.nextResourceSpawnAt = Date.now() + delay;
+    }
+
+    pickRandomResourceType() {
+      const counts = {};
+      for (const t of RESOURCE_TYPES) counts[t] = 0;
+      for (const r of this.state.activeResources) {
+        counts[r.type] = (counts[r.type] || 0) + 1;
+      }
+      const minCount = Math.min(...RESOURCE_TYPES.map((t) => counts[t]));
+      const scarce = RESOURCE_TYPES.filter((t) => counts[t] <= minCount + 1);
+      const pool = scarce.length > 0 ? scarce : RESOURCE_TYPES;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    spawnAtZone(zone, forcedType = null, withJitter = true) {
+      let x = zone.x;
+      let y = zone.y;
+      if (withJitter) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 8 + Math.random() * 18;
+        const pt = resolveMovement(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist, 18);
+        x = Math.round(pt.x);
+        y = Math.round(pt.y);
+      }
+      const type = forcedType || this.pickRandomResourceType();
+      this.state.activeResources.push({
+        id: `dyn-rec-${this.resourceSeq++}`,
+        zoneId: zone.id,
+        x,
+        y,
+        type,
+        spotName: zone.spotName,
+        points: 20
+      });
+    }
+
+    maybeSpawnDynamicResource() {
+      if (this.state.activeResources.length >= MAX_ACTIVE_RECYCLE_ITEMS) return;
+      if (Date.now() < this.nextResourceSpawnAt) return;
+
+      const occupied = new Set(this.state.activeResources.map((r) => r.zoneId));
+      const { x: px, y: py } = this.state.player;
+      let candidates = (RECYCLE_SPAWN_ZONES || []).filter(
+        (z) => !occupied.has(z.id) && Math.hypot(z.x - px, z.y - py) >= 260
+      );
+      if (candidates.length === 0) {
+        candidates = (RECYCLE_SPAWN_ZONES || []).filter((z) => !occupied.has(z.id));
+      }
+      if (candidates.length > 0) {
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        this.spawnAtZone(chosen, null, true);
+      }
+      this.scheduleNextResourceSpawn();
+    }
+
     collectResource(drop) {
-      this.state.resourceCooldowns.set(drop.id, Date.now() + RESOURCE_RESPAWN_MS);
+      this.state.activeResources = this.state.activeResources.filter((r) => r.id !== drop.id);
+      if (Date.now() >= this.nextResourceSpawnAt) {
+        this.scheduleNextResourceSpawn();
+      }
       this.state.score += drop.points || 20;
       this.saveScore();
       this.grantResource(drop.type, 1);
@@ -2180,7 +2257,7 @@
 
       this.state.solvedQuestions = new Set();
       this.state.resources = { bottle: 0, paper: 0, can: 0, battery: 0, plastic: 0 };
-      this.state.resourceCooldowns = new Map();
+      this.initDynamicResources();
       this.state.totalRecycled = 0;
       this.state.score = 0;
       this.state.items = { eliminate: 1, hint: 1, double: 0 };
@@ -2606,11 +2683,10 @@
         p.moving = false;
       }
 
-      // 走過散落各處的環保回收資源自動拾獲（一段時間後會重新生成）
-      const collectNowMs = Date.now();
-      for (const drop of (RECYCLE_DROPS || [])) {
-        const until = this.state.resourceCooldowns.get(drop.id) || 0;
-        if (collectNowMs >= until && Math.hypot(p.x - drop.x, p.y - drop.y) < 38) {
+      // 環保回收資源不定時、不定點出現與自動拾獲
+      this.maybeSpawnDynamicResource();
+      for (const drop of this.state.activeResources) {
+        if (Math.hypot(p.x - drop.x, p.y - drop.y) < 38) {
           this.collectResource(drop);
           break;
         }

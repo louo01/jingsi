@@ -159,28 +159,40 @@ window.JingSiGame = window.JingSiGame || {};
     shortDesc: "把沿途蒐集的寶特瓶、廢紙、鐵鋁罐、廢電池與廢塑膠帶來這裡分類回收，就能兌換刪除法、提示燈或雙倍積分卡喔！"
   };
 
-  // 散落於小鎮各處的可回收資源（拾獲可累積對應分類資源，再至回收兌換站兌換道具）
-  const RECYCLE_DROPS = [
-    { id: "rec-1", x: 1250, y: 1080, type: "bottle", spotName: "微笑廣場西側大道", points: 20 },
-    { id: "rec-2", x: 1600, y: 890, type: "can", spotName: "操場南門步道", points: 20 },
-    { id: "rec-3", x: 1500, y: 1080, type: "paper", spotName: "微笑廣場東側大道", points: 20 },
-    { id: "rec-4", x: 2425, y: 1530, type: "battery", spotName: "自然公園花徑", points: 20 },
-    { id: "rec-5", x: 710, y: 1320, type: "bottle", spotName: "商店林蔭大道", points: 20 },
-    { id: "rec-6", x: 315, y: 720, type: "paper", spotName: "校園西側走廊", points: 20 },
-    { id: "rec-7", x: 1595, y: 260, type: "can", spotName: "操場朝陽跑道", points: 20 },
-    { id: "rec-8", x: 2080, y: 690, type: "battery", spotName: "家庭餐廚角落", points: 20 },
-    { id: "rec-9", x: 1620, y: 1560, type: "paper", spotName: "心靈林道旁", points: 20 },
-    { id: "rec-10", x: 790, y: 1650, type: "can", spotName: "環保市集廣場", points: 20 },
-    { id: "rec-11", x: 540, y: 350, type: "bottle", spotName: "教室門口走道", points: 20 },
-    { id: "rec-12", x: 970, y: 500, type: "can", spotName: "午膳回收區旁", points: 20 },
-    { id: "rec-13", x: 2510, y: 340, type: "paper", spotName: "書房整理區", points: 20 },
-    { id: "rec-14", x: 2120, y: 1380, type: "bottle", spotName: "公園涼亭外", points: 20 },
-    { id: "rec-15", x: 1220, y: 1260, type: "battery", spotName: "心靈花園草坪", points: 20 },
-    { id: "rec-16", x: 520, y: 1780, type: "battery", spotName: "商店街南廣場", points: 20 },
-    { id: "rec-17", x: 1380, y: 1210, type: "plastic", spotName: "微笑廣場南側林道", points: 20 },
-    { id: "rec-18", x: 2240, y: 1140, type: "plastic", spotName: "公園北門大道", points: 20 },
-    { id: "rec-19", x: 710, y: 960, type: "plastic", spotName: "校門林蔭走道", points: 20 },
-    { id: "rec-20", x: 2320, y: 960, type: "plastic", spotName: "家門前大道", points: 20 }
+  // 不定時、不定點生成的候選位置池（分布於全鎮各區走道與廣場，確保不與牆體、樹木或站點重疊）
+  const RECYCLE_SPAWN_ZONES = [
+    { id: "sp-1", x: 1250, y: 1080, spotName: "微笑廣場西側大道" },
+    { id: "sp-2", x: 1500, y: 1080, spotName: "微笑廣場東側大道" },
+    { id: "sp-3", x: 1380, y: 1210, spotName: "微笑廣場南側林道" },
+    { id: "sp-4", x: 1010, y: 1080, spotName: "中央銀杏大道" },
+    { id: "sp-5", x: 1930, y: 1080, spotName: "東側歸途大道" },
+    { id: "sp-6", x: 710, y: 960, spotName: "校門前大道" },
+    { id: "sp-7", x: 710, y: 1220, spotName: "西側林蔭大道北段" },
+    { id: "sp-8", x: 710, y: 1410, spotName: "商店林蔭大道" },
+    { id: "sp-9", x: 790, y: 1650, spotName: "環保市集廣場" },
+    { id: "sp-10", x: 520, y: 1780, spotName: "商店街南廣場" },
+    { id: "sp-11", x: 320, y: 1680, spotName: "商店西側花圃旁" },
+    { id: "sp-12", x: 315, y: 720, spotName: "校園西側走廊" },
+    { id: "sp-13", x: 720, y: 660, spotName: "校園中央穿堂" },
+    { id: "sp-14", x: 540, y: 390, spotName: "教室門口走道" },
+    { id: "sp-15", x: 960, y: 460, spotName: "午膳區走廊" },
+    { id: "sp-16", x: 1180, y: 520, spotName: "學校東側通道" },
+    { id: "sp-17", x: 1595, y: 260, spotName: "操場北側跑道" },
+    { id: "sp-18", x: 1430, y: 520, spotName: "操場西側草坪" },
+    { id: "sp-19", x: 1760, y: 520, spotName: "操場東側跑道" },
+    { id: "sp-20", x: 1600, y: 890, spotName: "操場南門步道" },
+    { id: "sp-21", x: 2320, y: 960, spotName: "家門前迎賓大道" },
+    { id: "sp-22", x: 2080, y: 690, spotName: "家庭客廳前廊" },
+    { id: "sp-23", x: 2560, y: 720, spotName: "家庭餐廚角落" },
+    { id: "sp-24", x: 2140, y: 430, spotName: "家庭客廳書架旁" },
+    { id: "sp-25", x: 2490, y: 440, spotName: "書房走道" },
+    { id: "sp-26", x: 2240, y: 1140, spotName: "公園北門大道" },
+    { id: "sp-27", x: 2120, y: 1380, spotName: "公園涼亭外" },
+    { id: "sp-28", x: 2425, y: 1530, spotName: "自然公園花徑" },
+    { id: "sp-29", x: 2240, y: 1790, spotName: "公園南側草地" },
+    { id: "sp-30", x: 1920, y: 1560, spotName: "公園西門步道" },
+    { id: "sp-31", x: 1620, y: 1560, spotName: "心靈林道東段" },
+    { id: "sp-32", x: 1220, y: 1260, spotName: "心靈花園草坪" }
   ];
 
   const TREES = generateTrees();
@@ -335,7 +347,7 @@ window.JingSiGame = window.JingSiGame || {};
     ROAD_SEGMENTS,
     PLAZA_PADS,
     RECYCLE_STATION,
-    RECYCLE_DROPS,
+    RECYCLE_SPAWN_ZONES,
     TREES,
     FLOWERS,
     isInsideRect,

@@ -16,7 +16,6 @@ window.JingSiGame = window.JingSiGame || {};
     ROAD_SEGMENTS,
     PLAZA_PADS,
     RECYCLE_STATION,
-    RECYCLE_DROPS,
     RECYCLE_RESOURCE_META,
     TREES,
     FLOWERS,
@@ -461,111 +460,122 @@ window.JingSiGame = window.JingSiGame || {};
         this.animatedProps.ducks.push({ mesh: duck, baseX: dx * S, baseZ: dz * S });
       }
 
-      // ===== 可回收資源（4 類環保資源 3D 實體模型） =====
-      const buildRecyclableMesh = (type) => {
-        const meta = (RECYCLE_RESOURCE_META && RECYCLE_RESOURCE_META[type]) || {
-          hex: 0x38bdf8,
-          emissive: 0x0284c7,
-          ring: 0xbae6fd
-        };
-        const itemGroup = new THREE.Group();
-        if (type === "bottle") {
-          const body = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.14, 0.14, 0.42, 14),
-            mat(0x38bdf8, 0.18, { emissive: meta.emissive, emissiveIntensity: 0.35 })
-          );
-          body.position.y = 0.21;
-          const label = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.146, 0.146, 0.14, 14),
-            mat(0xe0f2fe, 0.4)
-          );
-          label.position.y = 0.22;
-          const neck = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.055, 0.14, 0.14, 14),
-            mat(0x7dd3fc, 0.2, { emissive: meta.emissive, emissiveIntensity: 0.3 })
-          );
-          neck.position.y = 0.49;
-          const cap = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.062, 0.062, 0.08, 12),
-            mat(0x1d4ed8, 0.3)
-          );
-          cap.position.y = 0.59;
-          itemGroup.add(body, label, neck, cap);
-        } else if (type === "paper") {
-          const box = new THREE.Mesh(
-            new THREE.BoxGeometry(0.4, 0.28, 0.32),
-            mat(0xd99b52, 0.65, { emissive: meta.emissive, emissiveIntensity: 0.24 })
-          );
-          box.position.y = 0.18;
-          const strapA = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.055), mat(0xfffbeb, 0.4));
-          strapA.position.y = 0.18;
-          const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.3, 0.34), mat(0xfffbeb, 0.4));
-          strapB.position.y = 0.18;
-          const topSheet = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.24), mat(0xfef3c7, 0.5));
-          topSheet.position.y = 0.34;
-          itemGroup.add(box, strapA, strapB, topSheet);
-        } else if (type === "can") {
-          const body = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.14, 0.14, 0.36, 16),
-            mat(0xef4444, 0.25, { metalness: 0.35, emissive: meta.emissive, emissiveIntensity: 0.32 })
-          );
-          body.position.y = 0.2;
-          const topRim = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.144, 0.144, 0.045, 16),
-            mat(0xe2e8f0, 0.2, { metalness: 0.6 })
-          );
-          topRim.position.y = 0.39;
-          const botRim = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.144, 0.144, 0.045, 16),
-            mat(0xe2e8f0, 0.2, { metalness: 0.6 })
-          );
-          botRim.position.y = 0.02;
-          const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.143, 0.143, 0.1, 16), mat(0xfef08a, 0.3));
-          stripe.position.y = 0.2;
-          itemGroup.add(body, topRim, botRim, stripe);
-        } else if (type === "battery") {
-          const body = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.145, 0.145, 0.36, 16),
-            mat(0xa855f7, 0.25, { metalness: 0.25, emissive: meta.emissive, emissiveIntensity: 0.36 })
-          );
-          body.position.y = 0.2;
-          const topCap = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.148, 0.148, 0.1, 16),
-            mat(0xf59e0b, 0.22, { metalness: 0.45 })
-          );
-          topCap.position.y = 0.41;
-          const nub = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.055, 0.055, 0.05, 12),
-            mat(0xe2e8f0, 0.2, { metalness: 0.65 })
-          );
-          nub.position.y = 0.48;
-          const band = new THREE.Mesh(new THREE.CylinderGeometry(0.149, 0.149, 0.07, 16), mat(0xfef08a, 0.3));
-          band.position.y = 0.18;
-          itemGroup.add(body, topCap, nub, band);
-        } else {
-          const cup = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.16, 0.11, 0.36, 14),
-            mat(0x10b981, 0.18, { emissive: meta.emissive, emissiveIntensity: 0.35 })
-          );
-          cup.position.y = 0.18;
-          const lid = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.17, 0.17, 0.05, 14),
-            mat(0xecfdf5, 0.3)
-          );
-          lid.position.y = 0.38;
-          const straw = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.024, 0.024, 0.24, 8),
-            mat(0xfacc15, 0.35)
-          );
-          straw.position.set(0.05, 0.48, 0);
-          straw.rotation.z = -0.22;
-          itemGroup.add(cup, lid, straw);
-        }
-        return { itemGroup, ringColor: meta.ring };
-      };
+      // 動態可回收資源改由 render() 透過 syncDynamicResources(state.activeResources) 即時生成與移除
+    }
 
-      for (const drop of (RECYCLE_DROPS || [])) {
-        const { itemGroup, ringColor } = buildRecyclableMesh(drop.type);
+    buildRecyclableMesh(type) {
+      const meta = (RECYCLE_RESOURCE_META && RECYCLE_RESOURCE_META[type]) || {
+        hex: 0x38bdf8,
+        emissive: 0x0284c7,
+        ring: 0xbae6fd
+      };
+      const itemGroup = new THREE.Group();
+      if (type === "bottle") {
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.14, 0.42, 14),
+          mat(0x38bdf8, 0.18, { emissive: meta.emissive, emissiveIntensity: 0.35 })
+        );
+        body.position.y = 0.21;
+        const label = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.146, 0.146, 0.14, 14),
+          mat(0xe0f2fe, 0.4)
+        );
+        label.position.y = 0.22;
+        const neck = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.055, 0.14, 0.14, 14),
+          mat(0x7dd3fc, 0.2, { emissive: meta.emissive, emissiveIntensity: 0.3 })
+        );
+        neck.position.y = 0.49;
+        const cap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.062, 0.062, 0.08, 12),
+          mat(0x1d4ed8, 0.3)
+        );
+        cap.position.y = 0.59;
+        itemGroup.add(body, label, neck, cap);
+      } else if (type === "paper") {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(0.4, 0.28, 0.32),
+          mat(0xd99b52, 0.65, { emissive: meta.emissive, emissiveIntensity: 0.24 })
+        );
+        box.position.y = 0.18;
+        const strapA = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.055), mat(0xfffbeb, 0.4));
+        strapA.position.y = 0.18;
+        const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.3, 0.34), mat(0xfffbeb, 0.4));
+        strapB.position.y = 0.18;
+        const topSheet = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.24), mat(0xfef3c7, 0.5));
+        topSheet.position.y = 0.34;
+        itemGroup.add(box, strapA, strapB, topSheet);
+      } else if (type === "can") {
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.14, 0.36, 16),
+          mat(0xef4444, 0.25, { metalness: 0.35, emissive: meta.emissive, emissiveIntensity: 0.32 })
+        );
+        body.position.y = 0.2;
+        const topRim = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.144, 0.144, 0.045, 16),
+          mat(0xe2e8f0, 0.2, { metalness: 0.6 })
+        );
+        topRim.position.y = 0.39;
+        const botRim = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.144, 0.144, 0.045, 16),
+          mat(0xe2e8f0, 0.2, { metalness: 0.6 })
+        );
+        botRim.position.y = 0.02;
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.143, 0.143, 0.1, 16), mat(0xfef08a, 0.3));
+        stripe.position.y = 0.2;
+        itemGroup.add(body, topRim, botRim, stripe);
+      } else if (type === "battery") {
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.145, 0.145, 0.36, 16),
+          mat(0xa855f7, 0.25, { metalness: 0.25, emissive: meta.emissive, emissiveIntensity: 0.36 })
+        );
+        body.position.y = 0.2;
+        const topCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.148, 0.148, 0.1, 16),
+          mat(0xf59e0b, 0.22, { metalness: 0.45 })
+        );
+        topCap.position.y = 0.41;
+        const nub = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.055, 0.055, 0.05, 12),
+          mat(0xe2e8f0, 0.2, { metalness: 0.65 })
+        );
+        nub.position.y = 0.48;
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.149, 0.149, 0.07, 16), mat(0xfef08a, 0.3));
+        band.position.y = 0.18;
+        itemGroup.add(body, topCap, nub, band);
+      } else {
+        const cup = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.11, 0.36, 14),
+          mat(0x10b981, 0.18, { emissive: meta.emissive, emissiveIntensity: 0.35 })
+        );
+        cup.position.y = 0.18;
+        const lid = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.17, 0.17, 0.05, 14),
+          mat(0xecfdf5, 0.3)
+        );
+        lid.position.y = 0.38;
+        const straw = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.024, 0.024, 0.24, 8),
+          mat(0xfacc15, 0.35)
+        );
+        straw.position.set(0.05, 0.48, 0);
+        straw.rotation.z = -0.22;
+        itemGroup.add(cup, lid, straw);
+      }
+      return { itemGroup, ringColor: meta.ring };
+    }
+
+    syncDynamicResources(activeResources) {
+      const activeIds = new Set(activeResources.map((r) => r.id));
+      for (const [id, dm] of this.dropMeshes.entries()) {
+        if (!activeIds.has(id)) {
+          this.scene.remove(dm.group);
+          this.dropMeshes.delete(id);
+        }
+      }
+      for (const drop of activeResources) {
+        if (this.dropMeshes.has(drop.id)) continue;
+        const { itemGroup, ringColor } = this.buildRecyclableMesh(drop.type);
         const g = new THREE.Group();
         g.position.set(drop.x * S, 0, drop.y * S);
         const glow = new THREE.Mesh(
@@ -1482,15 +1492,11 @@ window.JingSiGame = window.JingSiGame || {};
       for (const fl of this.animatedProps.flags) {
         fl.rotation.y = Math.sin(time * 4.5) * 0.16;
       }
-      const nowMs = Date.now();
-      for (const [id, dm] of this.dropMeshes.entries()) {
-        const respawnAt = state.resourceCooldowns ? state.resourceCooldowns.get(id) : 0;
-        const available = !respawnAt || nowMs >= respawnAt;
-        dm.group.visible = available;
-        if (available) {
-          dm.orb.rotation.y = time * 1.65;
-          dm.orb.position.y = 0.38 + Math.sin(time * 3.1 + dm.group.position.x) * 0.12;
-        }
+      this.syncDynamicResources(state.activeResources || []);
+      for (const dm of this.dropMeshes.values()) {
+        dm.group.visible = true;
+        dm.orb.rotation.y = time * 1.65;
+        dm.orb.position.y = 0.42 + Math.sin(time * 3.1 + dm.group.position.x) * 0.12;
       }
 
       // NPC 朝向、彈跳與頭頂狀態牌（所有答題完成的 NPC 皆顯示 ✅ 已完成）
@@ -1669,14 +1675,11 @@ window.JingSiGame = window.JingSiGame || {};
         mctx.strokeRect(rx - 4, ry - 4, 8, 8);
       }
 
-      const miniNowMs = Date.now();
-      for (const drop of (RECYCLE_DROPS || [])) {
-        const until = state.resourceCooldowns ? state.resourceCooldowns.get(drop.id) || 0 : 0;
-        if (miniNowMs < until) continue;
+      for (const drop of (state.activeResources || [])) {
         const rMeta = RECYCLE_RESOURCE_META?.[drop.type];
         mctx.fillStyle = rMeta ? rMeta.color : "#38bdf8";
         mctx.beginPath();
-        mctx.arc(drop.x * sx, drop.y * sy, 2.2, 0, Math.PI * 2);
+        mctx.arc(drop.x * sx, drop.y * sy, 2.3, 0, Math.PI * 2);
         mctx.fill();
       }
 
