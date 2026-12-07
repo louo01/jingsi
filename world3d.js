@@ -569,13 +569,13 @@ window.JingSiGame = window.JingSiGame || {};
         const g = new THREE.Group();
         g.position.set(drop.x * S, 0, drop.y * S);
         const glow = new THREE.Mesh(
-          new THREE.RingGeometry(0.36, 0.56, 22),
+          new THREE.RingGeometry(0.42, 0.66, 22),
           new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide })
         );
         glow.rotation.x = -Math.PI / 2;
         glow.position.y = 0.055;
-        itemGroup.position.y = 0.38;
-        itemGroup.scale.setScalar(1.12);
+        itemGroup.position.y = 0.42;
+        itemGroup.scale.setScalar(1.35);
         g.add(glow, itemGroup);
         this.scene.add(g);
         this.dropMeshes.set(drop.id, { group: g, orb: itemGroup, type: drop.type });
@@ -1667,6 +1667,17 @@ window.JingSiGame = window.JingSiGame || {};
         mctx.lineWidth = 1.4;
         mctx.fillRect(rx - 4, ry - 4, 8, 8);
         mctx.strokeRect(rx - 4, ry - 4, 8, 8);
+      }
+
+      const miniNowMs = Date.now();
+      for (const drop of (RECYCLE_DROPS || [])) {
+        const until = state.resourceCooldowns ? state.resourceCooldowns.get(drop.id) || 0 : 0;
+        if (miniNowMs < until) continue;
+        const rMeta = RECYCLE_RESOURCE_META?.[drop.type];
+        mctx.fillStyle = rMeta ? rMeta.color : "#38bdf8";
+        mctx.beginPath();
+        mctx.arc(drop.x * sx, drop.y * sy, 2.2, 0, Math.PI * 2);
+        mctx.fill();
       }
 
       for (const npc of NPCS) {

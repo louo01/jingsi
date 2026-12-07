@@ -161,9 +161,9 @@ window.JingSiGame = window.JingSiGame || {};
 
   // 散落於小鎮各處的可回收資源（拾獲可累積對應分類資源，再至回收兌換站兌換道具）
   const RECYCLE_DROPS = [
-    { id: "rec-1", x: 1010, y: 1080, type: "bottle", spotName: "中央銀杏大道", points: 20 },
+    { id: "rec-1", x: 1250, y: 1080, type: "bottle", spotName: "微笑廣場西側大道", points: 20 },
     { id: "rec-2", x: 1600, y: 890, type: "can", spotName: "操場南門步道", points: 20 },
-    { id: "rec-3", x: 1930, y: 1080, type: "paper", spotName: "東側歸途大道", points: 20 },
+    { id: "rec-3", x: 1500, y: 1080, type: "paper", spotName: "微笑廣場東側大道", points: 20 },
     { id: "rec-4", x: 2425, y: 1530, type: "battery", spotName: "自然公園花徑", points: 20 },
     { id: "rec-5", x: 710, y: 1320, type: "bottle", spotName: "商店林蔭大道", points: 20 },
     { id: "rec-6", x: 315, y: 720, type: "paper", spotName: "校園西側走廊", points: 20 },
@@ -177,7 +177,7 @@ window.JingSiGame = window.JingSiGame || {};
     { id: "rec-14", x: 2120, y: 1380, type: "bottle", spotName: "公園涼亭外", points: 20 },
     { id: "rec-15", x: 1220, y: 1260, type: "battery", spotName: "心靈花園草坪", points: 20 },
     { id: "rec-16", x: 520, y: 1780, type: "battery", spotName: "商店街南廣場", points: 20 },
-    { id: "rec-17", x: 1380, y: 1280, type: "plastic", spotName: "心靈廣場林道", points: 20 },
+    { id: "rec-17", x: 1380, y: 1210, type: "plastic", spotName: "微笑廣場南側林道", points: 20 },
     { id: "rec-18", x: 2240, y: 1140, type: "plastic", spotName: "公園北門大道", points: 20 },
     { id: "rec-19", x: 710, y: 960, type: "plastic", spotName: "校門林蔭走道", points: 20 },
     { id: "rec-20", x: 2320, y: 960, type: "plastic", spotName: "家門前大道", points: 20 }

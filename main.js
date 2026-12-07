@@ -285,6 +285,12 @@
 
         if (e.key === " " || e.key === "Enter" || e.key.toLowerCase() === "e") {
           this.handleActionPress();
+        } else if (!this.elWelcomeModal.classList.contains("hidden") && !this.state.playerName) {
+          if (["tab", "b", "m", "escape"].includes(e.key.toLowerCase())) {
+            e.preventDefault();
+            this.elPlayerNameInput?.focus();
+            this.showToast("✏️ 請先輸入你的姓名或暱稱並點擊登入，才能開始遊戲喔！");
+          }
         } else if (e.key === "Tab" || e.key.toLowerCase() === "b") {
           e.preventDefault();
           this.toggleModal(this.elHandbookModal);
@@ -377,7 +383,10 @@
 
       document.getElementById("btn-sb-save")?.addEventListener("click", async () => {
         sound.playClick();
-        if (!SupabaseLeaderboard) return;
+        if (!SupabaseLeaderboard) {
+          this.showToast("⚠️ supabaseConfig.js 尚未載入成功，請確認檔案語法並重新整理！");
+          return;
+        }
         const url = this.elSbUrlInput?.value.trim() || "";
         const key = this.elSbKeyInput?.value.trim() || "";
         if (!url || !key) {
@@ -391,7 +400,10 @@
 
       document.getElementById("btn-sb-clear")?.addEventListener("click", async () => {
         sound.playClick();
-        if (!SupabaseLeaderboard) return;
+        if (!SupabaseLeaderboard) {
+          this.showToast("⚠️ supabaseConfig.js 尚未載入成功！");
+          return;
+        }
         SupabaseLeaderboard.saveRuntimeConfig("", "");
         if (this.elSbUrlInput) this.elSbUrlInput.value = "";
         if (this.elSbKeyInput) this.elSbKeyInput.value = "";
@@ -2029,27 +2041,60 @@
     }
 
     async refreshLeaderboard(submitFirst = false) {
-      if (!this.elLbList || !SupabaseLeaderboard) return;
+      if (!this.elLbList) return;
       this.elLbList.innerHTML = `<div class="info-block" style="text-align:center;">⏳ 正在載入排行榜…</div>`;
 
+      const fallbackSaveLocal = (entry) => {
+        try {
+          const key = "jingsi_local_leaderboard_v1";
+          const raw = localStorage.getItem(key);
+          const list = raw ? JSON.parse(raw) : [];
+          const arr = Array.isArray(list) ? list : [];
+          const idx = arr.findIndex((item) => item.session_id === entry.session_id);
+          const item = { ...entry, updated_at: new Date().toISOString() };
+          if (idx >= 0) arr[idx] = item;
+          else arr.push(item);
+          arr.sort((a, b) => (b.score - a.score) || (b.solved_count - a.solved_count));
+          localStorage.setItem(key, JSON.stringify(arr.slice(0, 50)));
+          return arr.slice(0, 50);
+        } catch {
+          return [entry];
+        }
+      };
+
       let submitRes = null;
-      if (submitFirst) {
-        submitRes = await this.submitCurrentScoreToLeaderboard();
+      let res = null;
+      try {
+        if (!SupabaseLeaderboard) {
+          const entry = this.getLeaderboardPayload();
+          const rows = submitFirst ? fallbackSaveLocal(entry) : fallbackSaveLocal(entry);
+          res = { ok: false, mode: "local", rows, reason: "module_missing" };
+        } else {
+          if (submitFirst) {
+            submitRes = await this.submitCurrentScoreToLeaderboard();
+          }
+          res = await SupabaseLeaderboard.fetchLeaderboard(50);
+        }
+      } catch (err) {
+        const entry = this.getLeaderboardPayload();
+        res = { ok: false, mode: "local", rows: fallbackSaveLocal(entry), reason: "error", detail: String(err) };
       }
-      const res = await SupabaseLeaderboard.fetchLeaderboard(50);
 
       if (this.elLbDbStatus) {
         if (res.mode === "supabase" && res.ok) {
           this.elLbDbStatus.textContent = "🟢 Supabase 雲端排行榜已連線";
+        } else if (res.reason === "module_missing") {
+          this.elLbDbStatus.textContent = "⚠️ supabaseConfig.js 未正確載入（請確認 GitHub 已上傳最新檔案），目前顯示本機排行";
         } else if (res.reason === "not_configured") {
           this.elLbDbStatus.textContent = "🟡 目前為本機排行榜（填入 Supabase 設定即可多人雲端排名）";
         } else {
-          this.elLbDbStatus.textContent = "🟠 雲端連線失敗，暫時顯示本機排行榜";
+          const codeHint = res.reason ? ` (${res.reason})` : "";
+          this.elLbDbStatus.textContent = `🟠 雲端連線失敗${codeHint}，暫時顯示本機排行榜`;
         }
       }
 
       if (submitFirst && submitRes && !submitRes.ok && submitRes.reason && submitRes.reason !== "not_configured") {
-        this.showToast("⚠️ Supabase 雲端上傳失敗，已先儲存至本機排行榜！");
+        this.showToast(`⚠️ Supabase 雲端上傳失敗（${submitRes.reason}），已先儲存至本機排行榜！`);
       }
 
       const rows = res.rows || [];

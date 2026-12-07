@@ -1,8 +1,11 @@
 /**
- * Supabase ?�端積�??��?榜設定�? REST 存�?模�?（�??��??�端?�建置�?�? * 請�??��? Supabase Project URL ??anon public key 填入下方設�?�? * 並於 Supabase SQL Editor ?��? supabase_setup.sql 建�?資�?表�? */
+ * Supabase 雲端積分排行榜設定與 REST 存取模組（純靜態前端免建置版）
+ * 請將您的 Supabase Project URL 與 anon public key / publishable key 填入下方設定，
+ * 並於 Supabase SQL Editor 執行 supabase_setup.sql 建立資料表。
+ */
 window.JingSiSupabaseConfig = {
-  url: "https://qmtplnrzubrbmvpshsnp.supabase.co/"
-  anonKey: "sb_publishable_LOOdwFKQpIS5O2agWpZAdA_tSQmobYj"
+  url: "https://qmtplnrzubrbmvpshsnp.supabase.co/",
+  anonKey: "sb_publishable_LOOdwFKQpIS5O2agWpZAdA_tSQmobYj",
   table: "jingsi_leaderboard"
 };
 
@@ -47,6 +50,14 @@ window.JingSiGame = window.JingSiGame || {};
   function isConfigured() {
     const { url, anonKey } = getConfig();
     return Boolean(url && anonKey && /^https?:\/\//i.test(url));
+  }
+
+  function buildAuthHeaders(anonKey, extra = {}) {
+    const headers = { apikey: anonKey, ...extra };
+    if (anonKey.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${anonKey}`;
+    }
+    return headers;
   }
 
   function loadLocalBoard() {
@@ -123,12 +134,10 @@ window.JingSiGame = window.JingSiGame || {};
     try {
       const res = await requestWithTimeout(endpoint, {
         method: "POST",
-        headers: {
+        headers: buildAuthHeaders(anonKey, {
           "Content-Type": "application/json",
-          apikey: anonKey,
-          Authorization: `Bearer ${anonKey}`,
           Prefer: "resolution=merge-duplicates,return=minimal"
-        },
+        }),
         body: JSON.stringify(payload)
       });
 
@@ -155,10 +164,7 @@ window.JingSiGame = window.JingSiGame || {};
     try {
       const res = await requestWithTimeout(endpoint, {
         method: "GET",
-        headers: {
-          apikey: anonKey,
-          Authorization: `Bearer ${anonKey}`
-        }
+        headers: buildAuthHeaders(anonKey)
       });
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
