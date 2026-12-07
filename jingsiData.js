@@ -8,12 +8,12 @@ window.JingSiGame = window.JingSiGame || {};
 (() => {
   const ZONE_META = {
     plaza: { name: "微笑中央廣場", icon: "🌻", spawn: { x: 1380, y: 1110 } },
-    school: { name: "一、學校生活與學習區", icon: "🏫", spawn: { x: 720, y: 920 } },
-    playground: { name: "學校操場與運動區", icon: "🏃", spawn: { x: 1600, y: 560 } },
-    home: { name: "二、溫暖家庭生活區", icon: "🏡", spawn: { x: 2320, y: 940 } },
-    park: { name: "三、校外教學自然公園", icon: "🌳", spawn: { x: 2240, y: 1280 } },
-    shop: { name: "三、社區商店與環保市集", icon: "🛍️", spawn: { x: 510, y: 1500 } },
-    mind: { name: "四、內在心理與情緒轉折", icon: "🪷", spawn: { x: 1380, y: 990 } }
+    school: { name: "幸福小學學習區", icon: "🏫", spawn: { x: 720, y: 920 } },
+    playground: { name: "學校操場運動區", icon: "🏃", spawn: { x: 1600, y: 560 } },
+    home: { name: "溫暖家庭生活區", icon: "🏡", spawn: { x: 2320, y: 940 } },
+    park: { name: "校外自然生態公園", icon: "🌳", spawn: { x: 2240, y: 1280 } },
+    shop: { name: "社區環保市集", icon: "🛍️", spawn: { x: 510, y: 1500 } },
+    mind: { name: "靜思心靈花園", icon: "🌸", spawn: { x: 1380, y: 990 } }
   };
 
   const CATEGORY_META = {
@@ -1046,10 +1046,10 @@ window.JingSiGame = window.JingSiGame || {};
     {
       id: "mind-anger",
       zone: "mind",
-      zoneTag: "四、內在心理與情緒轉折・跨空間心靈亭",
+      zoneTag: "靜思心靈花園・心靈蓮花亭",
       name: "衝突與生氣當下",
       subtitle: "受委屈被誤會・比賽輸了想摔東西・記恨不肯原諒",
-      icon: "🪷",
+      icon: "🌸",
       x: 1380,
       y: 960,
       radius: 80,
@@ -1106,7 +1106,7 @@ window.JingSiGame = window.JingSiGame || {};
     {
       id: "mind-doubt",
       zone: "mind",
-      zoneTag: "四、內在心理與情緒轉折・心靈成長樹",
+      zoneTag: "靜思心靈花園・心靈成長樹",
       name: "挫折與自我懷疑時刻",
       subtitle: "面對陌生任務想逃避・連續犯錯找藉口・自我反省與成長",
       icon: "🌱",
@@ -1147,7 +1147,7 @@ window.JingSiGame = window.JingSiGame || {};
       id: "npc-angel",
       name: "靜思小天使",
       role: "微笑廣場心靈導覽",
-      emoji: "🪷",
+      emoji: "🌸",
       x: 1305,
       y: 1015,
       color: "#ffe4c4",

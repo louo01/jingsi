@@ -203,60 +203,66 @@ html, body {
   color: #78350f;
 }
 
+.pill-svg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12));
+}
+
 .items-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: rgba(255, 250, 230, 0.95);
-  color: #6b4407;
-  border: 3px solid #fcd34d;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  color: #78350f;
+  border: 2.5px solid #fbbf24;
   border-radius: 999px;
-  padding: 7px 12px;
+  padding: 5px 13px 5px 8px;
   font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.16);
-  transition: transform 0.12s ease;
+  box-shadow: 0 3px 0 #d97706, 0 5px 12px rgba(180, 83, 9, 0.18);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
 .items-pill:hover {
   transform: translateY(-2px);
-  background: #fffbeb;
+  background: linear-gradient(180deg, #fffdf4 0%, #fde68a 100%);
 }
 
-.items-pill strong {
-  font-weight: 900;
-  color: #b45309;
-  margin-left: 1px;
+.items-pill:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #d97706;
 }
 
 .recycle-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: rgba(236, 253, 245, 0.96);
+  background: linear-gradient(180deg, #f0fdf4 0%, #d1fae5 100%);
   color: #065f46;
-  border: 3px solid #6ee7b7;
+  border: 2.5px solid #34d399;
   border-radius: 999px;
-  padding: 7px 12px;
+  padding: 5px 13px 5px 8px;
   font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.16);
-  transition: transform 0.12s ease;
+  box-shadow: 0 3px 0 #059669, 0 5px 12px rgba(5, 150, 105, 0.18);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
 .recycle-pill:hover {
   transform: translateY(-2px);
-  background: #d1fae5;
+  background: linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 100%);
 }
 
-.recycle-pill strong {
-  font-weight: 900;
-  color: #047857;
-  margin-left: 1px;
+.recycle-pill:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #059669;
 }
 
 .handbook-btn {
@@ -1944,6 +1950,31 @@ kbd {
   gap: 8px;
 }
 
+.recycle-items-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.recycle-item-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 10px;
+  border-radius: 16px;
+  background: #fffdf6;
+  border: 2.5px solid #fde68a;
+  box-shadow: 0 3px 8px rgba(217, 119, 6, 0.08);
+}
+
+.recycle-item-qty {
+  font-size: 15.5px;
+  font-weight: 900;
+  color: #b45309;
+}
+
 .recycle-res-card {
   display: flex;
   flex-direction: column;
@@ -2429,13 +2460,16 @@ body.touch-device .ac-action-circle {
     border-width: 2px;
   }
   .items-pill, .recycle-pill {
-    padding: 5px 8px;
-    font-size: 11px;
+    padding: 4px 9px 4px 6px;
+    font-size: 11.5px;
     gap: 4px;
     border-width: 2px;
   }
   .recycle-inventory-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recycle-items-grid {
+    grid-template-columns: 1fr;
   }
   .recycle-exchange-grid {
     grid-template-columns: 1fr;

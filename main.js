@@ -177,16 +177,6 @@
       this.elBtnQuizNext = document.getElementById("btn-quiz-next");
       this.elBtnQuizDone = document.getElementById("btn-quiz-done");
 
-      this.elResBottle = document.getElementById("res-bottle-count");
-      this.elResPaper = document.getElementById("res-paper-count");
-      this.elResCan = document.getElementById("res-can-count");
-      this.elResBattery = document.getElementById("res-battery-count");
-      this.elResPlastic = document.getElementById("res-plastic-count");
-
-      this.elItemEliminate = document.getElementById("item-eliminate-count");
-      this.elItemHint = document.getElementById("item-hint-count");
-      this.elItemDouble = document.getElementById("item-double-count");
-
       this.elRecycleModal = document.getElementById("recycle-modal");
       this.elRecycleRibbon = document.getElementById("recycle-ribbon");
       this.elRecycleTitle = document.getElementById("recycle-modal-title");
@@ -197,6 +187,8 @@
       this.elRecycleTotalBadge = document.getElementById("recycle-total-badge");
       this.elRecycleInventoryGrid = document.getElementById("recycle-inventory-grid");
       this.elRecycleItemsSummary = document.getElementById("recycle-items-summary");
+      this.elRecycleItemsGrid = document.getElementById("recycle-items-grid");
+      this.elRecycleItemsSection = document.getElementById("recycle-items-section");
       this.elRecycleExchangeGrid = document.getElementById("recycle-exchange-grid");
       this.elQuizItemsBar = document.getElementById("quiz-items-bar");
       this.elBtnUseEliminate = document.getElementById("btn-use-eliminate");
@@ -452,12 +444,12 @@
 
       document.getElementById("btn-recycle-bag")?.addEventListener("click", () => {
         sound.playClick();
-        this.openRecycleModal();
+        this.openRecycleModal("resources");
       });
 
       document.getElementById("btn-items-info")?.addEventListener("click", () => {
         sound.playClick();
-        this.openRecycleModal();
+        this.openRecycleModal("items");
       });
 
       document.getElementById("btn-close-recycle")?.addEventListener("click", () => {
@@ -780,11 +772,11 @@
         ctx.fillText(label, b.x * sx + 10, b.y * sy + 20);
       };
 
-      drawZoneRect(SCHOOL_BOUNDS, "#fce8cc", "#d97706", "🏫 一、幸福小學（教室/午餐/打掃/走廊/保健室）");
+      drawZoneRect(SCHOOL_BOUNDS, "#fce8cc", "#d97706", "🏫 幸福小學（教室/午餐/打掃/走廊/保健室）");
       drawZoneRect(PLAYGROUND_BOUNDS, "#f8d4c4", "#e76f51", "🏃 學校操場");
-      drawZoneRect(HOME_BOUNDS, "#fdf0d5", "#e07a5f", "🏡 二、溫暖的家（客廳/書房/餐桌）");
-      drawZoneRect(SHOP_BOUNDS, "#d9effc", "#2a9d8f", "🛍️ 三、微笑環保商店");
-      drawZoneRect(PARK_BOUNDS, "#ccefd5", "#2d9354", "🌳 三、校外自然公園");
+      drawZoneRect(HOME_BOUNDS, "#fdf0d5", "#e07a5f", "🏡 溫暖的家（客廳/書房/餐桌）");
+      drawZoneRect(SHOP_BOUNDS, "#d9effc", "#2a9d8f", "🛍️ 微笑環保商店市集");
+      drawZoneRect(PARK_BOUNDS, "#ccefd5", "#2d9354", "🌳 校外自然公園");
 
       // 溫暖的家正門大入口標示
       ctx.fillStyle = "#f27a66";
@@ -1125,12 +1117,17 @@
       return Math.hypot(x - RECYCLE_STATION.x, y - RECYCLE_STATION.y) <= RECYCLE_STATION.radius;
     }
 
-    openRecycleModal() {
+    openRecycleModal(focusMode = "resources") {
       if (!this.elRecycleModal) return;
       this.elToast.classList.add("hidden");
       this.closeAllModals();
-      this.renderRecycleModal();
+      this.renderRecycleModal(focusMode);
       this.elRecycleModal.classList.remove("hidden");
+      if (focusMode === "items" && this.elRecycleItemsSection?.scrollIntoView) {
+        setTimeout(() => {
+          this.elRecycleItemsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+      }
     }
 
     closeRecycleModal() {
@@ -1138,13 +1135,19 @@
       this.updateLiveCard(this.state.activeStation || (this.state.nearRecycleStation ? RECYCLE_STATION : null));
     }
 
-    renderRecycleModal() {
+    renderRecycleModal(focusMode = "resources") {
       if (!this.elRecycleModal) return;
       const atStation = this.isAtRecycleStation();
       const { eliminate, hint, double } = this.state.items;
 
       if (this.elRecycleTitle) {
-        this.elRecycleTitle.textContent = atStation ? "♻️ 環保資源回收兌換站" : "🎒 回收資源與道具背包";
+        if (atStation) {
+          this.elRecycleTitle.textContent = "♻️ 環保資源回收兌換站";
+        } else if (focusMode === "items") {
+          this.elRecycleTitle.textContent = "🎒 答題道具背包";
+        } else {
+          this.elRecycleTitle.textContent = "🧺 回收資源與兌換站";
+        }
       }
       if (this.elRecycleSubtitle) {
         this.elRecycleSubtitle.textContent = atStation
@@ -1183,6 +1186,27 @@
             <span class="recycle-res-tip">${meta.tip}</span>
           `;
           this.elRecycleInventoryGrid.appendChild(card);
+        }
+      }
+
+      if (this.elRecycleItemsGrid) {
+        const itemSpecs = [
+          { key: "eliminate", icon: "✂️", title: "刪除法錦囊", desc: ITEM_META.eliminate.desc },
+          { key: "hint", icon: "💡", title: "智慧提示燈", desc: ITEM_META.hint.desc },
+          { key: "double", icon: "🌟", title: "雙倍積分卡", desc: ITEM_META.double.desc }
+        ];
+        this.elRecycleItemsGrid.innerHTML = "";
+        for (const spec of itemSpecs) {
+          const qty = this.state.items[spec.key] || 0;
+          const card = document.createElement("div");
+          card.className = "recycle-item-card";
+          card.innerHTML = `
+            <span class="recycle-res-icon">${spec.icon}</span>
+            <span class="recycle-res-name">${spec.title}</span>
+            <span class="recycle-item-qty">× ${qty}</span>
+            <span class="recycle-res-tip">${spec.desc}</span>
+          `;
+          this.elRecycleItemsGrid.appendChild(card);
         }
       }
 
@@ -1380,10 +1404,11 @@
       }
       if (!nearestNpc) return;
 
-      const replyEmojis = { "😊": "💖", "🙏": "🙏", "🪷": "🌸", "💡": "✨" };
+      const replyEmojis = { "😊": "💖", "🙏": "🙏", "🌸": "🌸", "🪷": "🌸", "💡": "✨" };
       const replyLines = {
         "😊": "看到你的微笑，一整天的心情都變明亮了！",
         "🙏": "謝謝你很有禮貌地打招呼，真是位貼心的好孩子！",
+        "🌸": "口說好話、心存善念，我們一起把這份溫暖傳出去！",
         "🪷": "口說好話、心存善念，我們一起把這份溫暖傳出去！",
         "💡": "好點子閃閃發亮呢，繼續保持這份好奇心與勇氣喔！"
       };
@@ -2191,15 +2216,6 @@
       if (this.elHandbookScoreMini) {
         this.elHandbookScoreMini.textContent = `${this.state.score} 分`;
       }
-      if (this.elResBottle) this.elResBottle.textContent = String(this.state.resources.bottle || 0);
-      if (this.elResPaper) this.elResPaper.textContent = String(this.state.resources.paper || 0);
-      if (this.elResCan) this.elResCan.textContent = String(this.state.resources.can || 0);
-      if (this.elResBattery) this.elResBattery.textContent = String(this.state.resources.battery || 0);
-      if (this.elResPlastic) this.elResPlastic.textContent = String(this.state.resources.plastic || 0);
-
-      if (this.elItemEliminate) this.elItemEliminate.textContent = String(this.state.items.eliminate || 0);
-      if (this.elItemHint) this.elItemHint.textContent = String(this.state.items.hint || 0);
-      if (this.elItemDouble) this.elItemDouble.textContent = String(this.state.items.double || 0);
     }
 
     getAphorismLinkMap() {

@@ -39,19 +39,39 @@
         </div>
 
         <button class="hud-pill recycle-pill" id="btn-recycle-bag" title="查看已蒐集的回收資源，並至左下角「♻️ 環保資源回收兌換站」兌換道具">
-          <span>♻️</span>
-          <span>🧴<strong id="res-bottle-count">0</strong></span>
-          <span>📦<strong id="res-paper-count">0</strong></span>
-          <span>🥫<strong id="res-can-count">0</strong></span>
-          <span>🔋<strong id="res-battery-count">0</strong></span>
-          <span>🥤<strong id="res-plastic-count">0</strong></span>
+          <span class="pill-svg-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <rect x="3" y="4" width="22" height="20" rx="7" fill="url(#recBagGrad)" stroke="#047857" stroke-width="1.8"/>
+              <path d="M10.2 11.4L14 7.8L17.8 11.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M18.4 14.6L16.7 19.2H11.3L9.6 14.6" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="21" cy="7.2" r="2.2" fill="#fde047"/>
+              <defs>
+                <linearGradient id="recBagGrad" x1="3" y1="4" x2="25" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#34d399"/>
+                  <stop offset="1" stop-color="#059669"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <span class="pill-label">回收資源</span>
         </button>
 
-        <button class="hud-pill items-pill" id="btn-items-info" title="答題道具背包（蒐集回收資源後前往「♻️ 環保資源回收兌換站」兌換）">
-          <span>🎒</span>
-          <span>✂️<strong id="item-eliminate-count">1</strong></span>
-          <span>💡<strong id="item-hint-count">1</strong></span>
-          <span>🌟<strong id="item-double-count">0</strong></span>
+        <button class="hud-pill items-pill" id="btn-items-info" title="查看答題道具庫存與使用說明（前往環保兌換站用回收資源兌換）">
+          <span class="pill-svg-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <path d="M9.5 9V7.5C9.5 5.8 11.2 4.5 14 4.5C16.8 4.5 18.5 5.8 18.5 7.5V9" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>
+              <rect x="4" y="8.5" width="20" height="15.5" rx="6" fill="url(#itemBagGrad)" stroke="#b45309" stroke-width="1.8"/>
+              <path d="M4.6 13.5C8.5 15.6 19.5 15.6 23.4 13.5" stroke="#fef3c7" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M14 12.2L15.1 14.5L17.6 14.8L15.8 16.5L16.2 19L14 17.8L11.8 19L12.2 16.5L10.4 14.8L12.9 14.5L14 12.2Z" fill="#fffbeb"/>
+              <defs>
+                <linearGradient id="itemBagGrad" x1="4" y1="8.5" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fbbf24"/>
+                  <stop offset="1" stop-color="#d97706"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <span class="pill-label">答題道具</span>
         </button>
 
         <button class="ac-btn handbook-btn" id="btn-handbook" title="閱讀50句靜思語解說與圖鑑 (Tab)">
@@ -143,7 +163,7 @@
     </div>
 
     <div id="reactions-bar" aria-label="角色互動表情">
-      <button class="react-btn" data-emote="🪷" title="靜思好話（靠近夥伴可互動問候）">🪷</button>
+      <button class="react-btn" data-emote="🌸" title="靜思好話（靠近夥伴可互動問候）">🌸</button>
       <button class="react-btn" data-emote="🙏" title="感恩鞠躬（靠近夥伴可互動問候）">🙏</button>
       <button class="react-btn" data-emote="😊" title="和顏悅色（靠近夥伴可互動問候）">😊</button>
       <button class="react-btn" data-emote="💡" title="智慧閃現（靠近夥伴可互動問候）">💡</button>
@@ -313,33 +333,33 @@
         <div class="teleport-cards">
           <button class="teleport-card" data-zone="school">
             <span class="tp-emoji">🏫</span>
-            <strong>一、學校生活與學習區</strong>
+            <strong>幸福小學學習區</strong>
             <small>晨光、課堂、下課互動、打掃、營養午餐、考試競賽</small>
           </button>
           <button class="teleport-card" data-zone="playground">
-            <span class="tp-emoji">🏥</span>
-            <strong>走廊、操場與保健室</strong>
+            <span class="tp-emoji">🏃</span>
+            <strong>學校操場運動區</strong>
             <small>安全走廊、保健室照護、操場學騎腳踏車</small>
           </button>
           <button class="teleport-card" data-zone="home">
             <span class="tp-emoji">🏡</span>
-            <strong>二、溫暖家庭生活區</strong>
+            <strong>溫暖家庭生活區</strong>
             <small>客廳親子對話、書房個人作息、餐桌與居家惜福</small>
           </button>
           <button class="teleport-card" data-zone="park">
             <span class="tp-emoji">🌳</span>
-            <strong>三、校外教學與自然公園</strong>
+            <strong>校外自然生態公園</strong>
             <small>愛護花草樹木、尊重小昆蟲與環境教育</small>
           </button>
           <button class="teleport-card" data-zone="shop">
             <span class="tp-emoji">🛍️</span>
-            <strong>三、商店市集與回收兌換站</strong>
+            <strong>社區環保市集與兌換站</strong>
             <small>環保餐具水壺、克制消費，並在此兌換回收資源換道具</small>
           </button>
           <button class="teleport-card" data-zone="mind">
-            <span class="tp-emoji">🪷</span>
-            <strong>四、內在心理與情緒轉折</strong>
-            <small>衝突生氣當下、挫折與自我懷疑時刻（跨空間）</small>
+            <span class="tp-emoji">🌸</span>
+            <strong>靜思心靈花園</strong>
+            <small>情緒沉澱蓮花亭與心靈成長樹，練習自我調節與轉念</small>
           </button>
         </div>
       </div>
@@ -463,10 +483,11 @@
           </div>
           <div class="recycle-inventory-grid" id="recycle-inventory-grid"></div>
 
-          <div class="recycle-section-head">
+          <div class="recycle-section-head" id="recycle-items-section">
             <h3>🎒 目前答題道具庫存</h3>
             <span class="recycle-items-summary" id="recycle-items-summary">✂️ 1 ｜ 💡 1 ｜ 🌟 0</span>
           </div>
+          <div class="recycle-items-grid" id="recycle-items-grid"></div>
 
           <div class="recycle-section-head">
             <h3>🏪 指定兌換櫃檯・資源換道具</h3>
