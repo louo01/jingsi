@@ -45,19 +45,20 @@ window.JingSiGame = window.JingSiGame || {};
     return tex;
   }
 
-  function createStonePathTexture() {
+  function createStonePathTexture(repeatX = 1, repeatY = 1) {
     const c = makeCanvas(128, 128);
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#c9a673";
+    ctx.fillStyle = "#d9be92";
     ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = "#b08b55";
-    ctx.lineWidth = 3;
-    for (let y = 8; y < 128; y += 32) {
+    ctx.strokeStyle = "#b89662";
+    ctx.lineWidth = 2.5;
+    for (let y = 4; y < 128; y += 32) {
       const off = (y / 32) % 2 ? 16 : 0;
-      for (let x = 8 - off; x < 128; x += 36) {
+      for (let x = 4 - off; x < 128; x += 34) {
         ctx.beginPath();
-        ctx.roundRect(x, y, 28, 22, 7);
-        ctx.fillStyle = (x + y) % 3 === 0 ? "#dec08e" : "#d1af7a";
+        ctx.roundRect(x, y, 28, 24, 7);
+        const pick = (Math.abs(x) + y) % 5;
+        ctx.fillStyle = pick === 0 ? "#edd5aa" : pick === 1 ? "#e2c38f" : "#d8b780";
         ctx.fill();
         ctx.stroke();
       }
@@ -65,7 +66,7 @@ window.JingSiGame = window.JingSiGame || {};
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 3);
+    tex.repeat.set(repeatX, repeatY);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
@@ -73,9 +74,9 @@ window.JingSiGame = window.JingSiGame || {};
   function createSchoolFloorTexture() {
     const c = makeCanvas(128, 128);
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#f2dec0";
+    ctx.fillStyle = "#f4e3c6";
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = "#e3c9a2";
+    ctx.fillStyle = "#e6cfa8";
     for (let y = 0; y < 128; y += 32) {
       ctx.fillRect(0, y, 128, 2);
       const off = (y / 32) % 2 ? 32 : 0;
@@ -83,10 +84,31 @@ window.JingSiGame = window.JingSiGame || {};
         ctx.fillRect(x, y, 2, 32);
       }
     }
+    // 淡淡木質細紋點綴
+    ctx.fillStyle = "rgba(198, 160, 110, 0.14)";
+    for (let y = 8; y < 128; y += 16) {
+      ctx.fillRect(0, y, 128, 1);
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(10, 7);
+    tex.repeat.set(12, 8);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createCheckerTileTexture(colA = "#f8fafc", colB = "#dbeafe", repX = 4, repY = 4) {
+    const c = makeCanvas(64, 64);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = colA;
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = colB;
+    ctx.fillRect(0, 0, 32, 32);
+    ctx.fillRect(32, 32, 32, 32);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repX, repY);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
@@ -153,6 +175,7 @@ window.JingSiGame = window.JingSiGame || {};
     createACGrassTexture,
     createStonePathTexture,
     createSchoolFloorTexture,
+    createCheckerTileTexture,
     createHomeFloorTexture,
     createWoodTexture,
     createWaterTexture

@@ -30,12 +30,31 @@
       </div>
 
       <div class="hud-actions">
-        <div class="score-pill" title="靜思語答題累積積分">
+        <div class="score-pill" id="btn-score-pill" title="目前登入玩家與靜思語累積積分（點擊查看結算與排行）">
+          <span>👤</span>
+          <span id="hud-player-name">尚未登入</span>
+          <span class="score-dot">·</span>
           <span>🌟</span>
           <span id="score-counter">0 分</span>
         </div>
 
-        <button class="ac-btn handbook-btn" id="btn-handbook" title="打開靜思語寶典與隨堂挑戰 (Tab)">
+        <button class="hud-pill recycle-pill" id="btn-recycle-bag" title="查看已蒐集的回收資源，並至左下角「♻️ 環保資源回收兌換站」兌換道具">
+          <span>♻️</span>
+          <span>🧴<strong id="res-bottle-count">0</strong></span>
+          <span>📦<strong id="res-paper-count">0</strong></span>
+          <span>🥫<strong id="res-can-count">0</strong></span>
+          <span>🔋<strong id="res-battery-count">0</strong></span>
+          <span>🥤<strong id="res-plastic-count">0</strong></span>
+        </button>
+
+        <button class="hud-pill items-pill" id="btn-items-info" title="答題道具背包（蒐集回收資源後前往「♻️ 環保資源回收兌換站」兌換）">
+          <span>🎒</span>
+          <span>✂️<strong id="item-eliminate-count">1</strong></span>
+          <span>💡<strong id="item-hint-count">1</strong></span>
+          <span>🌟<strong id="item-double-count">0</strong></span>
+        </button>
+
+        <button class="ac-btn handbook-btn" id="btn-handbook" title="閱讀50句靜思語解說與圖鑑 (Tab)">
           <span class="btn-emoji">📖</span>
           <span class="btn-label">靜思語寶典</span>
           <span class="stamp-counter" id="progress-counter">0 / 50</span>
@@ -44,6 +63,11 @@
         <button class="ac-btn map-btn" id="btn-teleport" title="打開整體世界地圖與傳送 (M)">
           <span class="btn-emoji">🗺️</span>
           <span class="btn-label">整體地圖</span>
+        </button>
+
+        <button class="ac-btn leaderboard-btn" id="btn-finish-game" title="結束遊戲結算並查看積分排行榜">
+          <span class="btn-emoji">🏆</span>
+          <span class="btn-label">結算排行</span>
         </button>
 
         <button class="ac-btn icon-only" id="btn-avatar" title="切換藍色POLO衫男生／女生造型">
@@ -88,10 +112,13 @@
       </div>
       <div class="live-card-footer">
         <span class="key-hint" id="live-hint">按 <kbd>空白鍵</kbd> 或點擊開始回答靜思語情境題</span>
-        <button class="ac-btn primary small" id="btn-live-explore">
-          <span>挑戰靜思語情境</span>
-          <span>➜</span>
-        </button>
+        <div class="live-footer-actions">
+          <button class="ac-btn accent small hidden" id="btn-live-breathe" type="button">🕊️ 蓮花呼吸練習</button>
+          <button class="ac-btn primary small" id="btn-live-explore">
+            <span>挑戰靜思語情境</span>
+            <span>➜</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -116,10 +143,10 @@
     </div>
 
     <div id="reactions-bar" aria-label="角色互動表情">
-      <button class="react-btn" data-emote="🪷" title="靜思好話">🪷</button>
-      <button class="react-btn" data-emote="🙏" title="感恩鞠躬">🙏</button>
-      <button class="react-btn" data-emote="😊" title="和顏悅色">😊</button>
-      <button class="react-btn" data-emote="💡" title="智慧閃現">💡</button>
+      <button class="react-btn" data-emote="🪷" title="靜思好話（靠近夥伴可互動問候）">🪷</button>
+      <button class="react-btn" data-emote="🙏" title="感恩鞠躬（靠近夥伴可互動問候）">🙏</button>
+      <button class="react-btn" data-emote="😊" title="和顏悅色（靠近夥伴可互動問候）">😊</button>
+      <button class="react-btn" data-emote="💡" title="智慧閃現（靠近夥伴可互動問候）">💡</button>
     </div>
 
     <!-- Mobile Touch Controls -->
@@ -154,6 +181,22 @@
             <p id="quiz-story-text"></p>
           </div>
 
+          <div class="quiz-items-bar" id="quiz-items-bar">
+            <span class="quiz-items-label">🎒 答題道具：</span>
+            <button class="quiz-item-btn" id="btn-use-eliminate" type="button" title="刪除2個錯誤選項">
+              <span>✂️ 刪除法（刪2選項）</span>
+              <span class="item-qty" id="quiz-qty-eliminate">2</span>
+            </button>
+            <button class="quiz-item-btn" id="btn-use-hint" type="button" title="免費查看解答提示（不扣分）">
+              <span>💡 解答提示</span>
+              <span class="item-qty" id="quiz-qty-hint">2</span>
+            </button>
+            <button class="quiz-item-btn" id="btn-use-double" type="button" title="本題答對積分加倍">
+              <span>🌟 雙倍積分</span>
+              <span class="item-qty" id="quiz-qty-double">1</span>
+            </button>
+          </div>
+
           <div class="quiz-prompt-label">請選出最適合這個情境的「靜思語」：</div>
           <div class="quiz-options" id="quiz-options"></div>
 
@@ -183,10 +226,21 @@
         <div class="passport-header">
           <div class="passport-avatar">📖</div>
           <div class="handbook-header-text">
-            <h2>靜思語寶典・50句情境圖鑑</h2>
-            <p id="handbook-summary">在地圖中完成 50 個生活情境挑戰，點亮全部靜思語！</p>
+            <h2>靜思語寶典・50句解說與情境圖鑑</h2>
+            <p id="handbook-summary">收錄完整 50 句靜思語白話解說！點擊任一卡片即可閱讀詳解或前往挑戰。</p>
           </div>
           <button class="ac-btn accent small" id="btn-random-practice" title="從題庫隨機抽題練習">🎯 隨機練習</button>
+        </div>
+
+        <div class="handbook-sel-bar" id="handbook-sel-bar"></div>
+
+        <div class="handbook-tools" id="handbook-tools">
+          <input type="search" id="handbook-search" class="handbook-search" placeholder="🔍 搜尋靜思語關鍵字或生活解說..." aria-label="搜尋靜思語" />
+          <div class="handbook-status-filters" id="handbook-status-filters">
+            <button class="status-chip active" data-status="all" type="button">全部</button>
+            <button class="status-chip" data-status="solved" type="button">✅ 已學會</button>
+            <button class="status-chip" data-status="unsolved" type="button">🎯 待挑戰</button>
+          </div>
         </div>
 
         <div class="passport-tabs" id="handbook-tabs">
@@ -199,6 +253,42 @@
         </div>
 
         <div class="passport-grid" id="handbook-grid"></div>
+
+        <!-- 單句靜思語完整解說閱讀面板 -->
+        <div class="aphorism-detail hidden" id="aphorism-detail">
+          <div class="detail-top-bar">
+            <button class="ac-btn small" id="btn-detail-back" type="button">↩ 返回 50 句列表</button>
+            <span class="detail-status-badge" id="detail-status-badge">第 1 句・✅ 已學會</span>
+          </div>
+          <div class="detail-card">
+            <div class="detail-pills-row">
+              <div class="detail-cat-pill" id="detail-cat-pill">💬 一、好話與情緒管理</div>
+              <div class="detail-sel-pill" id="detail-sel-pill">🧠 SEL：自我覺察</div>
+            </div>
+            <h3 class="detail-quote" id="detail-quote">「心美，看什麼都順眼。」</h3>
+            <div class="detail-section">
+              <h4>📖 靜思語白話解說</h4>
+              <p id="detail-explanation"></p>
+            </div>
+            <div class="detail-section empathy-sec" id="detail-empathy-sec">
+              <h4>💞 換位思考・心裡的小聲音</h4>
+              <p id="detail-empathy"></p>
+            </div>
+            <div class="detail-section context-sec">
+              <h4>🌱 生活中的應用時刻</h4>
+              <p id="detail-context"></p>
+            </div>
+            <div class="detail-practice-row">
+              <button class="ac-btn small practice-btn" id="btn-detail-practice" type="button">🌱 我今天有試著做到！</button>
+              <span class="detail-practice-hint" id="detail-practice-hint">點一下記錄你的生活實踐</span>
+            </div>
+          </div>
+          <div class="detail-nav-bar">
+            <button class="ac-btn small" id="btn-detail-prev" type="button">◀ 上一句</button>
+            <button class="ac-btn primary small" id="btn-detail-challenge" type="button">🎯 前往挑戰情境題</button>
+            <button class="ac-btn small" id="btn-detail-next" type="button">下一句 ▶</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -215,6 +305,8 @@
             <span>🟡 場景情境站</span>
             <span>🟠 互動人物題庫</span>
             <span>🟢 已全部完成</span>
+            <span>♻️ 回收兌換站</span>
+            <span>🩵 可回收資源</span>
             <span>🩷 靜思夥伴</span>
           </div>
         </div>
@@ -241,8 +333,8 @@
           </button>
           <button class="teleport-card" data-zone="shop">
             <span class="tp-emoji">🛍️</span>
-            <strong>三、商店與日常消費場合</strong>
-            <small>環保餐具水壺、捐發票、克制消費與不攀比</small>
+            <strong>三、商店市集與回收兌換站</strong>
+            <small>環保餐具水壺、克制消費，並在此兌換回收資源換道具</small>
           </button>
           <button class="teleport-card" data-zone="mind">
             <span class="tp-emoji">🪷</span>
@@ -262,7 +354,7 @@
           <span class="welcome-leaf">🌟</span>
         </div>
         <p class="welcome-lead">
-          穿上整潔的<strong>藍色 POLO 衫與白色長褲</strong>，自由走遍<strong>學校、家庭、自然公園商店與心靈轉折區</strong>，在 50 個生活情境中選出最適合的靜思語累積積分！
+          穿上整潔的<strong>藍色 POLO 衫與白色長褲</strong>，自由走遍<strong>學校、家庭、自然公園商店與心靈轉折區</strong>，在 50 個生活情境中選出最適合的靜思語累積積分！沿途還能蒐集<strong>寶特瓶、廢紙、鐵鋁罐、廢電池、廢塑膠</strong>等回收資源，前往<strong>♻️ 環保資源回收兌換站</strong>換取答題道具喔！
         </p>
 
         <div class="welcome-highlights">
@@ -289,6 +381,18 @@
           </div>
         </div>
 
+        <div class="login-name-box">
+          <label for="player-name-input">👤 請先輸入你的姓名或暱稱（用於遊戲結束積分排名）：</label>
+          <input
+            type="text"
+            id="player-name-input"
+            class="login-name-input"
+            maxlength="20"
+            placeholder="例如：六年甲班 王小明"
+            autocomplete="name"
+          />
+        </div>
+
         <div class="avatar-picker" id="avatar-picker">
           <button class="avatar-opt active" data-avatar="boy">
             <span class="av-emoji">👦</span>
@@ -308,8 +412,126 @@
           <span>⎵ <strong>空白鍵 / 「挑戰」鈕</strong> 回答靜思語題目</span>
         </div>
 
-        <button class="ac-btn primary big-start" id="btn-start-game">出發展開靜思冒險！ 🎒</button>
+        <button class="ac-btn primary big-start" id="btn-start-game">登入並展開靜思冒險！ 🎒</button>
         <p class="welcome-disclaimer">※ 本作為非官方教育互動創作，與相關基金會或團體無官方隸屬或授權關係；收錄之《靜思語》文句著作權屬原著者／靜思人文所有，僅供非營利教育教學使用。</p>
+      </div>
+    </div>
+
+    <!-- Lotus Breathing Calming Mini-Exercise Modal -->
+    <div id="breath-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="ac-modal breath-sheet">
+        <button class="modal-close" id="btn-close-breath" aria-label="關閉">✕</button>
+        <div class="modal-ribbon">🪷 社會情緒學習・自我情緒調節練習</div>
+        <h2>🕊️ 靜思心靈亭・蓮花呼吸 3 步驟</h2>
+        <p class="breath-lead">生氣、緊張或想哭的時候，跟著螢幕上的蓮花光環慢慢吸氣、慢慢吐氣，只要 2 個循環就能找回平靜，還能獲得回收資源獎勵，前往環保回收兌換站換取答題道具喔！</p>
+        <div class="breath-stage">
+          <div class="breath-circle" id="breath-circle">
+            <span class="breath-lotus">🪷</span>
+          </div>
+          <div class="breath-phase-text" id="breath-phase-text">準備好了嗎？按下方按鈕開始</div>
+          <div class="breath-sub-text" id="breath-sub-text">吸氣 4 秒 🌬️ → 吐氣 4 秒 🕊️（共 2 次循環）</div>
+        </div>
+        <div class="breath-actions">
+          <button class="ac-btn primary" id="btn-breath-start" type="button">🌬️ 開始 16 秒蓮花呼吸</button>
+          <button class="ac-btn" id="btn-breath-done" type="button">回到地圖探索</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recycling Resources Backpack & Exchange Modal -->
+    <div id="recycle-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="ac-modal recycle-sheet">
+        <button class="modal-close" id="btn-close-recycle" aria-label="關閉">✕</button>
+        <div class="modal-ribbon" id="recycle-ribbon">♻️ 清淨在源頭・環保資源分類與道具兌換</div>
+        <div class="modal-hero">
+          <div class="modal-hero-icon" id="recycle-hero-icon">♻️</div>
+          <div>
+            <h2 id="recycle-modal-title">環保資源回收兌換站</h2>
+            <p class="modal-subtitle" id="recycle-modal-subtitle">蒐集各類回收資源後，前往指定地點兌換答題道具！</p>
+          </div>
+        </div>
+
+        <div class="recycle-location-banner" id="recycle-location-banner">
+          <span id="recycle-location-text">📍 請前往地圖左下角「♻️ 環保資源回收兌換站」進行兌換！</span>
+          <button class="ac-btn accent small hidden" id="btn-goto-recycle-station" type="button">🗺️ 傳送至兌換站</button>
+        </div>
+
+        <div class="modal-content-scroll recycle-scroll">
+          <div class="recycle-section-head">
+            <h3>🧺 我蒐集到的回收資源</h3>
+            <span class="recycle-total-badge" id="recycle-total-badge">累積回收：0 件</span>
+          </div>
+          <div class="recycle-inventory-grid" id="recycle-inventory-grid"></div>
+
+          <div class="recycle-section-head">
+            <h3>🎒 目前答題道具庫存</h3>
+            <span class="recycle-items-summary" id="recycle-items-summary">✂️ 1 ｜ 💡 1 ｜ 🌟 0</span>
+          </div>
+
+          <div class="recycle-section-head">
+            <h3>🏪 指定兌換櫃檯・資源換道具</h3>
+          </div>
+          <div class="recycle-exchange-grid" id="recycle-exchange-grid"></div>
+        </div>
+
+        <div class="modal-footer">
+          <span class="recycle-footer-tip">💡 地圖上的回收資源拾獲後會在一段時間後重新出現喔！</span>
+          <button class="ac-btn primary" id="btn-recycle-done" type="button">回到地圖探索</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game End Settlement & Supabase Leaderboard Modal -->
+    <div id="leaderboard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="ac-modal leaderboard-sheet">
+        <button class="modal-close" id="btn-close-leaderboard" aria-label="關閉">✕</button>
+        <div class="modal-ribbon" id="lb-ribbon">🏆 靜思語 3D 生活大冒險・成績結算與排行</div>
+        <div class="modal-hero">
+          <div class="modal-hero-icon" id="lb-hero-icon">🏆</div>
+          <div>
+            <h2 id="lb-modal-title">遊戲結算與積分排行榜</h2>
+            <p class="modal-subtitle" id="lb-modal-subtitle">成績已自動登錄！看看你在班上與大家之間的排名吧！</p>
+          </div>
+        </div>
+
+        <div class="lb-summary-card" id="lb-summary-card">
+          <div class="lb-summary-main">
+            <span class="lb-player-badge" id="lb-my-name">👤 小冒險家</span>
+            <span class="lb-rank-badge" id="lb-my-rank">計算排名中…</span>
+          </div>
+          <div class="lb-summary-stats">
+            <span class="lb-stat-pill score">🌟 總積分：<strong id="lb-my-score">0</strong> 分</span>
+            <span class="lb-stat-pill">📖 靜思語：<strong id="lb-my-solved">0 / 50</strong></span>
+            <span class="lb-stat-pill">♻️ 累積回收：<strong id="lb-my-recycled">0</strong> 件</span>
+          </div>
+        </div>
+
+        <div class="lb-toolbar">
+          <span class="lb-db-status" id="lb-db-status">🟡 本機排行榜模式</span>
+          <div class="lb-toolbar-actions">
+            <button class="ac-btn small" id="btn-lb-refresh" type="button">🔄 重新整理</button>
+            <button class="ac-btn small" id="btn-lb-config-toggle" type="button">⚙️ Supabase 設定</button>
+          </div>
+        </div>
+
+        <div class="lb-config-panel hidden" id="lb-config-panel">
+          <p class="lb-config-hint">填入 Supabase Project URL 與 Anon Key（或直接寫在 <code>supabaseConfig.js</code>），即可啟用雲端多人即時排名：</p>
+          <div class="lb-config-fields">
+            <input type="url" id="sb-url-input" class="lb-config-input" placeholder="https://xxxx.supabase.co" aria-label="Supabase URL" />
+            <input type="text" id="sb-key-input" class="lb-config-input" placeholder="Supabase anon public key" aria-label="Supabase Anon Key" />
+          </div>
+          <div class="lb-config-btns">
+            <button class="ac-btn primary small" id="btn-sb-save" type="button">💾 儲存並連線上傳</button>
+            <button class="ac-btn small" id="btn-sb-clear" type="button">清除設定</button>
+          </div>
+        </div>
+
+        <div class="modal-content-scroll lb-list" id="lb-list"></div>
+
+        <div class="modal-footer lb-footer">
+          <button class="ac-btn" id="btn-lb-switch-player" type="button">🆕 換人登入／重新開始</button>
+          <button class="ac-btn primary" id="btn-lb-continue" type="button">🔄 繼續冒險</button>
+        </div>
       </div>
     </div>
 
@@ -324,6 +546,7 @@
   <script defer src="textures3d.js"></script>
   <script defer src="characters3d.js"></script>
   <script defer src="world3d.js"></script>
+  <script defer src="supabaseConfig.js"></script>
   <script defer src="main.js"></script>
 </body>
 </html>

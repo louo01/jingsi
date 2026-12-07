@@ -321,12 +321,7 @@ window.JingSiGame = window.JingSiGame || {};
       );
       shineBot.position.set(sx + 0.026, -0.048, 0.515);
 
-      const blush = makeSphere(0.068, 0xff94a8, 0.9);
-      blush.castShadow = false;
-      blush.scale.set(1.25, 0.65, 0.3);
-      blush.position.set(sx * 1.48, -0.12, 0.44);
-
-      headGroup.add(eye, shineTop, shineBot, blush);
+      headGroup.add(eye, shineTop, shineBot);
 
       if (!isGirl) {
         const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.032, 0.04), mat(pal.hair));

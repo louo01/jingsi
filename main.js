@@ -2,6 +2,7 @@
   const {
     APHORISMS,
     CATEGORY_META,
+    SEL_META,
     SCENARIO_STATIONS,
     NPCS,
     ZONE_META,
@@ -13,15 +14,39 @@
     HOME_BOUNDS,
     PARK_BOUNDS,
     SHOP_BOUNDS,
-    LOTUS_DROPS,
+    RECYCLE_RESOURCE_META,
+    EXCHANGE_RECIPES,
+    RECYCLE_STATION,
+    RECYCLE_DROPS,
+    ROAD_SEGMENTS,
     getZoneAt,
     resolveMovement,
-    World3DRenderer
+    getNpcQuizStats,
+    World3DRenderer,
+    SupabaseLeaderboard
   } = window.JingSiGame;
 
   const SOLVED_KEY = "jingsi_solved_v1";
   const SCORE_KEY = "jingsi_score_v1";
-  const DROPS_KEY = "jingsi_drops_v1";
+  const RESOURCES_KEY = "jingsi_resources_v1";
+  const RECYCLED_TOTAL_KEY = "jingsi_recycled_total_v1";
+  const ITEMS_KEY = "jingsi_items_v1";
+  const STREAK_KEY = "jingsi_streak_v1";
+  const PRACTICED_KEY = "jingsi_practiced_v1";
+  const PRACTICED_REWARD_KEY = "jingsi_practiced_reward_v1";
+  const GREETED_KEY = "jingsi_greeted_v1";
+  const BREATH_COUNT_KEY = "jingsi_breath_count_v1";
+  const PLAYER_NAME_KEY = "jingsi_player_name_v1";
+  const SESSION_ID_KEY = "jingsi_session_id_v1";
+
+  const RESOURCE_TYPES = ["bottle", "paper", "can", "battery", "plastic"];
+  const RESOURCE_RESPAWN_MS = 40000;
+
+  const ITEM_META = {
+    eliminate: { name: "✂️ 刪除法錦囊", desc: "刪去 2 個錯誤選項" },
+    hint: { name: "💡 智慧提示燈", desc: "免費查看提示不扣分" },
+    double: { name: "🌟 雙倍積分卡", desc: "本題答對積分加倍" }
+  };
 
   const APHORISM_MAP = new Map(APHORISMS.map((a) => [a.id, a]));
   const STATION_MAP = new Map(SCENARIO_STATIONS.map((s) => [s.id, s]));
@@ -52,12 +77,27 @@
         stations: SCENARIO_STATIONS,
         npcs: NPCS,
         solvedQuestions: this.loadSet(SOLVED_KEY),
-        collectedDrops: this.loadSet(DROPS_KEY),
+        resources: this.loadResources(),
+        resourceCooldowns: new Map(),
+        totalRecycled: this.loadNumber(RECYCLED_TOTAL_KEY),
         score: this.loadNumber(SCORE_KEY),
+        playerName: this.loadPlayerName(),
+        sessionId: this.loadOrCreateSessionId(),
+        pendingAllClearLeaderboard: false,
+        items: this.loadItems(),
+        streak: this.loadNumber(STREAK_KEY),
+        practicedAphorisms: this.loadSet(PRACTICED_KEY),
+        practicedRewarded: this.loadSet(PRACTICED_REWARD_KEY),
+        greetedNpcs: this.loadSet(GREETED_KEY),
+        breathRewards: this.loadNumber(BREATH_COUNT_KEY),
         activeStation: null,
+        nearRecycleStation: false,
         nearbyNpc: null,
         moveTarget: null
       };
+
+      this.breathTimers = [];
+      this.breathRunning = false;
 
       this.keys = new Set();
       this.joyVec = { x: 0, y: 0 };
@@ -67,8 +107,14 @@
       this.currentQuizStation = null;
       this.currentQuestionIdx = 0;
       this.currentHadMistake = false;
+      this.currentEliminateUsed = false;
+      this.currentHintUsed = false;
+      this.currentDoubleActive = false;
       this.currentOptions = [];
       this.handbookFilter = "all";
+      this.handbookStatus = "all";
+      this.handbookSearch = "";
+      this.activeAphorismId = null;
       this.lastZone = null;
       this.lastTime = performance.now();
 
@@ -90,6 +136,7 @@
     cacheDom() {
       this.elZoneIcon = document.getElementById("zone-icon");
       this.elZoneName = document.getElementById("zone-name");
+      this.elHudPlayerName = document.getElementById("hud-player-name");
       this.elScoreCounter = document.getElementById("score-counter");
       this.elProgressCounter = document.getElementById("progress-counter");
       this.elClockTime = document.getElementById("clock-time");
@@ -105,6 +152,7 @@
       this.elLiveTitle = document.getElementById("live-title");
       this.elLiveDesc = document.getElementById("live-desc");
       this.elBtnLiveExplore = document.getElementById("btn-live-explore");
+      this.elBtnLiveBreathe = document.getElementById("btn-live-breathe");
 
       this.elNpcBox = document.getElementById("npc-dialogue");
       this.elNpcName = document.getElementById("npc-nameplate");
@@ -127,15 +175,86 @@
       this.elQuizExplain = document.getElementById("quiz-explain-box");
       this.elQuizBadge = document.getElementById("quiz-status-badge");
       this.elBtnQuizNext = document.getElementById("btn-quiz-next");
+      this.elBtnQuizDone = document.getElementById("btn-quiz-done");
+
+      this.elResBottle = document.getElementById("res-bottle-count");
+      this.elResPaper = document.getElementById("res-paper-count");
+      this.elResCan = document.getElementById("res-can-count");
+      this.elResBattery = document.getElementById("res-battery-count");
+      this.elResPlastic = document.getElementById("res-plastic-count");
+
+      this.elItemEliminate = document.getElementById("item-eliminate-count");
+      this.elItemHint = document.getElementById("item-hint-count");
+      this.elItemDouble = document.getElementById("item-double-count");
+
+      this.elRecycleModal = document.getElementById("recycle-modal");
+      this.elRecycleRibbon = document.getElementById("recycle-ribbon");
+      this.elRecycleTitle = document.getElementById("recycle-modal-title");
+      this.elRecycleSubtitle = document.getElementById("recycle-modal-subtitle");
+      this.elRecycleBanner = document.getElementById("recycle-location-banner");
+      this.elRecycleLocationText = document.getElementById("recycle-location-text");
+      this.elBtnGotoRecycle = document.getElementById("btn-goto-recycle-station");
+      this.elRecycleTotalBadge = document.getElementById("recycle-total-badge");
+      this.elRecycleInventoryGrid = document.getElementById("recycle-inventory-grid");
+      this.elRecycleItemsSummary = document.getElementById("recycle-items-summary");
+      this.elRecycleExchangeGrid = document.getElementById("recycle-exchange-grid");
+      this.elQuizItemsBar = document.getElementById("quiz-items-bar");
+      this.elBtnUseEliminate = document.getElementById("btn-use-eliminate");
+      this.elBtnUseHint = document.getElementById("btn-use-hint");
+      this.elBtnUseDouble = document.getElementById("btn-use-double");
+      this.elQuizQtyEliminate = document.getElementById("quiz-qty-eliminate");
+      this.elQuizQtyHint = document.getElementById("quiz-qty-hint");
+      this.elQuizQtyDouble = document.getElementById("quiz-qty-double");
 
       this.elHandbookModal = document.getElementById("handbook-modal");
       this.elHandbookSummary = document.getElementById("handbook-summary");
       this.elHandbookScoreMini = document.getElementById("handbook-score-mini");
       this.elHandbookGrid = document.getElementById("handbook-grid");
+      this.elHandbookSelBar = document.getElementById("handbook-sel-bar");
+      this.elHandbookTools = document.getElementById("handbook-tools");
+      this.elHandbookTabs = document.getElementById("handbook-tabs");
+      this.elHandbookSearch = document.getElementById("handbook-search");
+      this.elAphorismDetail = document.getElementById("aphorism-detail");
+      this.elDetailStatusBadge = document.getElementById("detail-status-badge");
+      this.elDetailCatPill = document.getElementById("detail-cat-pill");
+      this.elDetailSelPill = document.getElementById("detail-sel-pill");
+      this.elDetailQuote = document.getElementById("detail-quote");
+      this.elDetailExplanation = document.getElementById("detail-explanation");
+      this.elDetailEmpathySec = document.getElementById("detail-empathy-sec");
+      this.elDetailEmpathy = document.getElementById("detail-empathy");
+      this.elDetailContext = document.getElementById("detail-context");
+      this.elBtnDetailPractice = document.getElementById("btn-detail-practice");
+      this.elDetailPracticeHint = document.getElementById("detail-practice-hint");
+      this.elBtnDetailChallenge = document.getElementById("btn-detail-challenge");
+
+      this.elBreathModal = document.getElementById("breath-modal");
+      this.elBreathCircle = document.getElementById("breath-circle");
+      this.elBreathPhaseText = document.getElementById("breath-phase-text");
+      this.elBreathSubText = document.getElementById("breath-sub-text");
+      this.elBtnBreathStart = document.getElementById("btn-breath-start");
 
       this.elTeleportModal = document.getElementById("teleport-modal");
       this.elWorldMapHover = document.getElementById("worldmap-hover-info");
       this.elWelcomeModal = document.getElementById("welcome-modal");
+      this.elPlayerNameInput = document.getElementById("player-name-input");
+      if (this.elPlayerNameInput && this.state.playerName) {
+        this.elPlayerNameInput.value = this.state.playerName;
+      }
+
+      this.elLeaderboardModal = document.getElementById("leaderboard-modal");
+      this.elLbModalTitle = document.getElementById("lb-modal-title");
+      this.elLbModalSubtitle = document.getElementById("lb-modal-subtitle");
+      this.elLbMyName = document.getElementById("lb-my-name");
+      this.elLbMyRank = document.getElementById("lb-my-rank");
+      this.elLbMyScore = document.getElementById("lb-my-score");
+      this.elLbMySolved = document.getElementById("lb-my-solved");
+      this.elLbMyRecycled = document.getElementById("lb-my-recycled");
+      this.elLbDbStatus = document.getElementById("lb-db-status");
+      this.elLbConfigPanel = document.getElementById("lb-config-panel");
+      this.elSbUrlInput = document.getElementById("sb-url-input");
+      this.elSbKeyInput = document.getElementById("sb-key-input");
+      this.elLbList = document.getElementById("lb-list");
+
       this.elToast = document.getElementById("toast-banner");
       this.elMobileActionBtn = document.getElementById("btn-mobile-action");
       this.elMobileActionLabel = this.elMobileActionBtn?.querySelector(".action-label");
@@ -153,6 +272,12 @@
       window.addEventListener("orientationchange", () => setTimeout(() => this.resizeCanvas(), 140));
 
       window.addEventListener("keydown", (e) => {
+        if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+          if (e.key === "Escape") {
+            document.activeElement.blur();
+          }
+          return;
+        }
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
           e.preventDefault();
         }
@@ -164,6 +289,7 @@
           e.preventDefault();
           this.toggleModal(this.elHandbookModal);
           if (!this.elHandbookModal.classList.contains("hidden")) {
+            this.closeAphorismDetail();
             this.renderHandbook();
           }
         } else if (e.key.toLowerCase() === "m") {
@@ -198,11 +324,83 @@
       });
 
       document.getElementById("btn-start-game").addEventListener("click", () => {
+        this.handleLoginStart();
+      });
+
+      this.elPlayerNameInput?.addEventListener("input", () => {
+        this.elPlayerNameInput.classList.remove("input-error");
+      });
+
+      this.elPlayerNameInput?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          this.handleLoginStart();
+        }
+      });
+
+      document.getElementById("btn-score-pill")?.addEventListener("click", () => {
         sound.playClick();
-        sound.setSceneMusic(this.lastZone || "plaza");
-        sound.startBgm();
-        this.updateMusicLabel();
-        this.elWelcomeModal.classList.add("hidden");
+        this.openLeaderboardModal(false);
+      });
+
+      document.getElementById("btn-finish-game")?.addEventListener("click", () => {
+        sound.playClick();
+        this.openLeaderboardModal(true);
+      });
+
+      document.getElementById("btn-close-leaderboard")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeLeaderboardModal();
+      });
+
+      document.getElementById("btn-lb-continue")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeLeaderboardModal();
+      });
+
+      document.getElementById("btn-lb-refresh")?.addEventListener("click", () => {
+        sound.playClick();
+        this.refreshLeaderboard(true);
+      });
+
+      document.getElementById("btn-lb-config-toggle")?.addEventListener("click", () => {
+        sound.playClick();
+        if (!this.elLbConfigPanel) return;
+        const willOpen = this.elLbConfigPanel.classList.contains("hidden");
+        if (willOpen && SupabaseLeaderboard) {
+          const cfg = SupabaseLeaderboard.getConfig();
+          if (this.elSbUrlInput) this.elSbUrlInput.value = cfg.url || "";
+          if (this.elSbKeyInput) this.elSbKeyInput.value = cfg.anonKey || "";
+        }
+        this.elLbConfigPanel.classList.toggle("hidden", !willOpen);
+      });
+
+      document.getElementById("btn-sb-save")?.addEventListener("click", async () => {
+        sound.playClick();
+        if (!SupabaseLeaderboard) return;
+        const url = this.elSbUrlInput?.value.trim() || "";
+        const key = this.elSbKeyInput?.value.trim() || "";
+        if (!url || !key) {
+          this.showToast("⚠️ 請同時填入 Supabase Project URL 與 Anon Key！");
+          return;
+        }
+        SupabaseLeaderboard.saveRuntimeConfig(url, key);
+        this.elLbConfigPanel?.classList.add("hidden");
+        await this.refreshLeaderboard(true);
+      });
+
+      document.getElementById("btn-sb-clear")?.addEventListener("click", async () => {
+        sound.playClick();
+        if (!SupabaseLeaderboard) return;
+        SupabaseLeaderboard.saveRuntimeConfig("", "");
+        if (this.elSbUrlInput) this.elSbUrlInput.value = "";
+        if (this.elSbKeyInput) this.elSbKeyInput.value = "";
+        await this.refreshLeaderboard(false);
+      });
+
+      document.getElementById("btn-lb-switch-player")?.addEventListener("click", () => {
+        sound.playClick();
+        this.resetForNewPlayer();
       });
 
       document.getElementById("avatar-picker").addEventListener("click", (e) => {
@@ -240,10 +438,43 @@
         this.updateMusicLabel();
       });
 
+      document.getElementById("btn-recycle-bag")?.addEventListener("click", () => {
+        sound.playClick();
+        this.openRecycleModal();
+      });
+
+      document.getElementById("btn-items-info")?.addEventListener("click", () => {
+        sound.playClick();
+        this.openRecycleModal();
+      });
+
+      document.getElementById("btn-close-recycle")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeRecycleModal();
+      });
+
+      document.getElementById("btn-recycle-done")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeRecycleModal();
+      });
+
+      this.elBtnGotoRecycle?.addEventListener("click", () => {
+        if (!RECYCLE_STATION) return;
+        sound.playClick();
+        this.closeRecycleModal();
+        this.teleportTo(RECYCLE_STATION.x, RECYCLE_STATION.y - 62);
+        this.showToast("♻️ 已傳送至「環保資源回收兌換站」，把蒐集到的回收資源拿來兌換道具吧！");
+      });
+
+      this.elBtnUseEliminate?.addEventListener("click", () => this.useQuizItem("eliminate"));
+      this.elBtnUseHint?.addEventListener("click", () => this.useQuizItem("hint"));
+      this.elBtnUseDouble?.addEventListener("click", () => this.useQuizItem("double"));
+
       document.getElementById("btn-handbook").addEventListener("click", () => {
         sound.playClick();
         this.elToast.classList.add("hidden");
         this.closeAllModals();
+        this.closeAphorismDetail();
         this.renderHandbook();
         this.elHandbookModal.classList.remove("hidden");
       });
@@ -292,7 +523,33 @@
         sound.playClick();
         if (this.state.activeStation) {
           this.openStationQuiz(this.state.activeStation);
+        } else if (this.state.nearRecycleStation) {
+          this.openRecycleModal();
         }
+      });
+
+      this.elBtnLiveBreathe?.addEventListener("click", () => {
+        sound.playClick();
+        this.openBreathModal();
+      });
+
+      document.getElementById("btn-close-breath")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeBreathModal();
+      });
+
+      document.getElementById("btn-breath-done")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeBreathModal();
+      });
+
+      this.elBtnBreathStart?.addEventListener("click", () => {
+        this.startBreathingExercise();
+      });
+
+      this.elBtnDetailPractice?.addEventListener("click", () => {
+        if (!this.activeAphorismId) return;
+        this.toggleAphorismPractice(this.activeAphorismId);
       });
 
       document.getElementById("btn-mobile-action").addEventListener("click", () => {
@@ -332,6 +589,51 @@
         this.renderHandbook();
       });
 
+      document.getElementById("handbook-status-filters")?.addEventListener("click", (e) => {
+        const chip = e.target.closest(".status-chip");
+        if (!chip) return;
+        sound.playClick();
+        document.querySelectorAll("#handbook-status-filters .status-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        this.handbookStatus = chip.dataset.status;
+        this.renderHandbook();
+      });
+
+      this.elHandbookSearch?.addEventListener("input", (e) => {
+        this.handbookSearch = e.target.value.trim();
+        this.renderHandbook();
+      });
+
+      document.getElementById("btn-detail-back")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeAphorismDetail();
+      });
+
+      document.getElementById("btn-detail-prev")?.addEventListener("click", () => {
+        if (!this.activeAphorismId) return;
+        sound.playClick();
+        const prevId = this.activeAphorismId <= 1 ? APHORISMS.length : this.activeAphorismId - 1;
+        this.openAphorismDetail(prevId);
+      });
+
+      document.getElementById("btn-detail-next")?.addEventListener("click", () => {
+        if (!this.activeAphorismId) return;
+        sound.playClick();
+        const nextId = this.activeAphorismId >= APHORISMS.length ? 1 : this.activeAphorismId + 1;
+        this.openAphorismDetail(nextId);
+      });
+
+      this.elBtnDetailChallenge?.addEventListener("click", () => {
+        if (!this.activeAphorismId) return;
+        const link = this.getAphorismLinkMap().get(this.activeAphorismId);
+        sound.playClick();
+        this.elHandbookModal.classList.add("hidden");
+        if (link) {
+          this.teleportTo(link.station.x, link.station.y + 60);
+          this.openStationQuiz(link.station, link.question.id);
+        }
+      });
+
       document.querySelectorAll(".teleport-card").forEach((card) => {
         card.addEventListener("click", () => {
           const zone = card.dataset.zone;
@@ -362,6 +664,9 @@
       };
 
       const findHitTarget = (wx, wy) => {
+        if (RECYCLE_STATION && Math.hypot(wx - RECYCLE_STATION.x, wy - RECYCLE_STATION.y) < 105) {
+          return { type: "recycle", item: RECYCLE_STATION };
+        }
         for (const st of SCENARIO_STATIONS) {
           if (Math.hypot(wx - st.x, wy - st.y) < 110) {
             return { type: "station", item: st };
@@ -379,21 +684,24 @@
         const { wx, wy } = getWorldCoordsFromEvent(e);
         const hit = findHitTarget(wx, wy);
         if (!this.elWorldMapHover) return;
-        if (hit && hit.type === "station") {
+        if (hit && hit.type === "recycle") {
+          this.elWorldMapHover.textContent = "♻️ 環保資源回收兌換站（指定兌換地點）— 點擊立刻傳送去兌換答題道具！";
+        } else if (hit && hit.type === "station") {
           const st = hit.item;
           const solved = st.questions.filter((q) => this.state.solvedQuestions.has(q.id)).length;
           this.elWorldMapHover.textContent = `📍 ${st.icon} ${st.name}（已完成 ${solved}/${st.questions.length} 題）— 點擊立刻傳送！`;
         } else if (hit && hit.type === "npc") {
           const npc = hit.item;
           const aph = APHORISM_MAP.get(npc.aphorismId);
-          if (npc.questions && npc.questions.length > 0) {
-            const solved = npc.questions.filter((q) => this.state.solvedQuestions.has(q.id)).length;
-            this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}（已完成 ${solved}/${npc.questions.length} 題）— 點擊找他挑戰！`;
+          const stats = getNpcQuizStats(npc, this.state.solvedQuestions);
+          if (stats.hasQuiz) {
+            const statusText = stats.allDone ? "✅ 已完成" : `已完成 ${stats.solved}/${stats.total} 題`;
+            this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}（${statusText}）— 點擊找他互動！`;
           } else {
             this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}：『${aph ? aph.quote : ""}』— 點擊過去找他聊聊！`;
           }
         } else {
-          this.elWorldMapHover.textContent = "點擊地圖上的任何情境站（圓點）、人物或空白處，就能立刻傳送過去探索！";
+          this.elWorldMapHover.textContent = "點擊地圖上的任何情境站（圓點）、回收兌換站、人物或空白處，就能立刻傳送過去探索！";
         }
       });
 
@@ -401,7 +709,11 @@
         const { wx, wy } = getWorldCoordsFromEvent(e);
         const hit = findHitTarget(wx, wy);
         sound.playClick();
-        if (hit && hit.type === "station") {
+        if (hit && hit.type === "recycle") {
+          this.teleportTo(hit.item.x, hit.item.y - 62);
+          this.elTeleportModal.classList.add("hidden");
+          this.showToast("♻️ 已傳送至「環保資源回收兌換站」！快把回收資源拿來換道具吧！");
+        } else if (hit && hit.type === "station") {
           this.teleportTo(hit.item.x, hit.item.y + 45);
           this.elTeleportModal.classList.add("hidden");
           this.showToast(`✨ 已傳送至「${hit.item.icon} ${hit.item.name}」！`);
@@ -430,26 +742,16 @@
       ctx.fillStyle = "#8cd67b";
       ctx.fillRect(0, 0, W, H);
 
-      // 道路網（學校左上、操場中上、溫暖的家右上、商店左下、公園右下）
+      // 統一道路網（由 worldMap.js ROAD_SEGMENTS 提供）
       ctx.strokeStyle = "#dfc394";
       ctx.lineCap = "round";
       ctx.lineWidth = 22;
-      const drawRoad = (x1, y1, x2, y2) => {
+      for (const seg of ROAD_SEGMENTS) {
         ctx.beginPath();
-        ctx.moveTo(x1 * sx, y1 * sy);
-        ctx.lineTo(x2 * sx, y2 * sy);
+        ctx.moveTo(seg.x1 * sx, seg.y1 * sy);
+        ctx.lineTo(seg.x2 * sx, seg.y2 * sy);
         ctx.stroke();
-      };
-      drawRoad(710, 860, 710, 1080);
-      drawRoad(510, 1080, 2320, 1080);
-      drawRoad(510, 1080, 510, 1520);
-      drawRoad(1245, 520, 1600, 520);
-      drawRoad(1600, 520, 1600, 1080);
-      drawRoad(2320, 860, 2320, 1080);
-      drawRoad(2240, 1080, 2240, 1500);
-      drawRoad(1380, 1080, 1380, 960);
-      drawRoad(1380, 1080, 1380, 1560);
-      drawRoad(1380, 1560, 2240, 1560);
+      }
 
       // 區域區塊繪製
       const drawZoneRect = (b, fill, stroke, label) => {
@@ -466,7 +768,7 @@
         ctx.fillText(label, b.x * sx + 10, b.y * sy + 20);
       };
 
-      drawZoneRect(SCHOOL_BOUNDS, "#fce8cc", "#d97706", "🏫 一、靜思幸福小學（教室/午餐/打掃/走廊/保健室）");
+      drawZoneRect(SCHOOL_BOUNDS, "#fce8cc", "#d97706", "🏫 一、幸福小學（教室/午餐/打掃/走廊/保健室）");
       drawZoneRect(PLAYGROUND_BOUNDS, "#f8d4c4", "#e76f51", "🏃 學校操場");
       drawZoneRect(HOME_BOUNDS, "#fdf0d5", "#e07a5f", "🏡 二、溫暖的家（客廳/書房/餐桌）");
       drawZoneRect(SHOP_BOUNDS, "#d9effc", "#2a9d8f", "🛍️ 三、微笑環保商店");
@@ -500,6 +802,49 @@
       ctx.font = "900 11px 'Zen Maru Gothic', 'Noto Sans TC', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("🌻 微笑中央廣場", 1380 * sx, 1125 * sy);
+
+      // 繪製可回收資源點（未拾取 / 已重生）
+      const nowMs = Date.now();
+      for (const drop of (RECYCLE_DROPS || [])) {
+        const until = this.state.resourceCooldowns.get(drop.id) || 0;
+        if (nowMs < until) continue;
+        const meta = RECYCLE_RESOURCE_META?.[drop.type];
+        ctx.fillStyle = meta ? meta.color : "#38bdf8";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(drop.x * sx, drop.y * sy, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 繪製指定兌換地點：♻️ 環保資源回收兌換站
+      if (RECYCLE_STATION) {
+        const rx = RECYCLE_STATION.x * sx;
+        const ry = RECYCLE_STATION.y * sy;
+        ctx.fillStyle = "#10b981";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("♻️", rx, ry + 1);
+
+        ctx.font = "900 10px 'Zen Maru Gothic', 'Noto Sans TC', sans-serif";
+        const rLabel = "回收兌換站";
+        const rTw = ctx.measureText(rLabel).width + 10;
+        ctx.fillStyle = "rgba(236, 253, 245, 0.96)";
+        ctx.beginPath();
+        ctx.roundRect(rx - rTw * 0.5, ry + 14, rTw, 15, 6);
+        ctx.fill();
+        ctx.fillStyle = "#065f46";
+        ctx.fillText(rLabel, rx, ry + 22);
+      }
 
       // 繪製 12 個情境站圓點與簡稱
       for (const st of SCENARIO_STATIONS) {
@@ -555,8 +900,9 @@
       for (const npc of NPCS) {
         const nx = npc.x * sx;
         const ny = npc.y * sy;
-        const hasQuiz = npc.questions && npc.questions.length > 0;
-        const allDone = hasQuiz && npc.questions.every((q) => this.state.solvedQuestions.has(q.id));
+        const stats = getNpcQuizStats(npc, this.state.solvedQuestions);
+        const hasQuiz = stats.hasQuiz;
+        const allDone = stats.allDone;
 
         ctx.fillStyle = hasQuiz ? (allDone ? "#22c55e" : "#fb923c") : "#f472b6";
         ctx.strokeStyle = "#fff";
@@ -570,15 +916,15 @@
         ctx.textBaseline = "middle";
         ctx.fillText(npc.emoji, nx, ny + 0.5);
 
-        if (hasQuiz && npcShortLabels[npc.id]) {
-          const lbl = npcShortLabels[npc.id];
+        if (npcShortLabels[npc.id]) {
+          const lbl = allDone ? `${npcShortLabels[npc.id]} ✅` : npcShortLabels[npc.id];
           ctx.font = "900 10px 'Zen Maru Gothic', 'Noto Sans TC', sans-serif";
           const tw = ctx.measureText(lbl).width + 10;
-          ctx.fillStyle = "rgba(255, 247, 237, 0.94)";
+          ctx.fillStyle = allDone ? "rgba(220, 252, 231, 0.96)" : "rgba(255, 247, 237, 0.94)";
           ctx.beginPath();
           ctx.roundRect(nx - tw * 0.5, ny + 13, tw, 15, 6);
           ctx.fill();
-          ctx.fillStyle = "#9a3412";
+          ctx.fillStyle = allDone ? "#166534" : "#9a3412";
           ctx.fillText(lbl, nx, ny + 21);
         }
       }
@@ -681,12 +1027,242 @@
       }
     }
 
+    loadResources() {
+      const defaults = { bottle: 0, paper: 0, can: 0, battery: 0, plastic: 0 };
+      try {
+        const raw = localStorage.getItem(RESOURCES_KEY);
+        if (!raw) return { ...defaults };
+        const parsed = JSON.parse(raw);
+        return {
+          bottle: Math.max(0, Number(parsed.bottle ?? 0)),
+          paper: Math.max(0, Number(parsed.paper ?? 0)),
+          can: Math.max(0, Number(parsed.can ?? 0)),
+          battery: Math.max(0, Number(parsed.battery ?? 0)),
+          plastic: Math.max(0, Number(parsed.plastic ?? 0))
+        };
+      } catch {
+        return { ...defaults };
+      }
+    }
+
+    saveResources() {
+      try {
+        localStorage.setItem(RESOURCES_KEY, JSON.stringify(this.state.resources));
+      } catch {
+        // ignore
+      }
+    }
+
+    saveRecycledTotal() {
+      try {
+        localStorage.setItem(RECYCLED_TOTAL_KEY, String(this.state.totalRecycled));
+      } catch {
+        // ignore
+      }
+    }
+
+    loadItems() {
+      const defaults = { eliminate: 1, hint: 1, double: 0 };
+      try {
+        const raw = localStorage.getItem(ITEMS_KEY);
+        if (!raw) return { ...defaults };
+        const parsed = JSON.parse(raw);
+        return {
+          eliminate: Math.max(0, Number(parsed.eliminate ?? defaults.eliminate)),
+          hint: Math.max(0, Number(parsed.hint ?? defaults.hint)),
+          double: Math.max(0, Number(parsed.double ?? defaults.double))
+        };
+      } catch {
+        return { ...defaults };
+      }
+    }
+
+    saveItems() {
+      try {
+        localStorage.setItem(ITEMS_KEY, JSON.stringify(this.state.items));
+      } catch {
+        // ignore
+      }
+    }
+
+    saveStreak() {
+      try {
+        localStorage.setItem(STREAK_KEY, String(this.state.streak));
+      } catch {
+        // ignore
+      }
+    }
+
+    grantResource(resType, amount = 1) {
+      if (!RECYCLE_RESOURCE_META?.[resType]) return;
+      this.state.resources[resType] = (this.state.resources[resType] || 0) + amount;
+      this.saveResources();
+      this.updateProgressUI();
+    }
+
+    grantItem(itemKey, amount = 1) {
+      if (!ITEM_META[itemKey]) return;
+      this.state.items[itemKey] = (this.state.items[itemKey] || 0) + amount;
+      this.saveItems();
+      this.updateProgressUI();
+    }
+
+    isAtRecycleStation() {
+      if (!RECYCLE_STATION) return false;
+      const { x, y } = this.state.player;
+      return Math.hypot(x - RECYCLE_STATION.x, y - RECYCLE_STATION.y) <= RECYCLE_STATION.radius;
+    }
+
+    openRecycleModal() {
+      if (!this.elRecycleModal) return;
+      this.elToast.classList.add("hidden");
+      this.closeAllModals();
+      this.renderRecycleModal();
+      this.elRecycleModal.classList.remove("hidden");
+    }
+
+    closeRecycleModal() {
+      this.elRecycleModal?.classList.add("hidden");
+      this.updateLiveCard(this.state.activeStation || (this.state.nearRecycleStation ? RECYCLE_STATION : null));
+    }
+
+    renderRecycleModal() {
+      if (!this.elRecycleModal) return;
+      const atStation = this.isAtRecycleStation();
+      const { eliminate, hint, double } = this.state.items;
+
+      if (this.elRecycleTitle) {
+        this.elRecycleTitle.textContent = atStation ? "♻️ 環保資源回收兌換站" : "🎒 回收資源與道具背包";
+      }
+      if (this.elRecycleSubtitle) {
+        this.elRecycleSubtitle.textContent = atStation
+          ? "把蒐集到的回收資源分類投入回收桶，立即兌換答題道具！"
+          : "沿途蒐集各類回收資源後，前往指定地點「♻️ 環保資源回收兌換站」兌換道具！";
+      }
+      if (this.elRecycleBanner) {
+        this.elRecycleBanner.classList.toggle("at-station", atStation);
+      }
+      if (this.elRecycleLocationText) {
+        this.elRecycleLocationText.textContent = atStation
+          ? "✅ 你已抵達指定兌換地點！「♻️ 環保資源回收兌換站」為你開放兌換服務！"
+          : "📍 目前不在指定兌換地點，僅可查看背包。請至左下角「♻️ 環保資源回收兌換站」兌換！";
+      }
+      if (this.elBtnGotoRecycle) {
+        this.elBtnGotoRecycle.classList.toggle("hidden", atStation);
+      }
+      if (this.elRecycleTotalBadge) {
+        this.elRecycleTotalBadge.textContent = `累積回收：${this.state.totalRecycled} 件`;
+      }
+      if (this.elRecycleItemsSummary) {
+        this.elRecycleItemsSummary.textContent = `✂️ 刪除法 ${eliminate} ｜ 💡 提示燈 ${hint} ｜ 🌟 雙倍卡 ${double}`;
+      }
+
+      if (this.elRecycleInventoryGrid) {
+        this.elRecycleInventoryGrid.innerHTML = "";
+        for (const rType of RESOURCE_TYPES) {
+          const meta = RECYCLE_RESOURCE_META[rType];
+          const qty = this.state.resources[rType] || 0;
+          const card = document.createElement("div");
+          card.className = "recycle-res-card";
+          card.innerHTML = `
+            <span class="recycle-res-icon">${meta.icon}</span>
+            <span class="recycle-res-name">${meta.name}</span>
+            <span class="recycle-res-qty">× ${qty}</span>
+            <span class="recycle-res-tip">${meta.tip}</span>
+          `;
+          this.elRecycleInventoryGrid.appendChild(card);
+        }
+      }
+
+      if (this.elRecycleExchangeGrid && EXCHANGE_RECIPES) {
+        this.elRecycleExchangeGrid.innerHTML = "";
+        for (const recipe of EXCHANGE_RECIPES) {
+          const canAfford = Object.entries(recipe.cost).every(
+            ([rType, need]) => (this.state.resources[rType] || 0) >= need
+          );
+          const costChips = Object.entries(recipe.cost)
+            .map(([rType, need]) => {
+              const meta = RECYCLE_RESOURCE_META[rType];
+              const have = this.state.resources[rType] || 0;
+              const ok = have >= need;
+              return `<span class="cost-chip ${ok ? "enough" : "short"}">${meta.icon} ${meta.name} ${have}/${need}</span>`;
+            })
+            .join("");
+
+          const card = document.createElement("div");
+          card.className = `exchange-card${atStation && canAfford ? " ready" : ""}`;
+          card.innerHTML = `
+            <div>
+              <div class="exchange-card-title">${recipe.title}</div>
+              <div class="exchange-card-desc">${recipe.desc}</div>
+            </div>
+            <div class="exchange-costs">${costChips}</div>
+            <div class="exchange-card-foot">
+              <span class="exchange-bonus">♻️ 環保積分 +${recipe.ecoPoints} 分</span>
+              <button class="ac-btn primary exchange-btn" type="button" ${atStation && canAfford ? "" : "disabled"}>
+                ${!atStation ? "需至兌換站" : canAfford ? "立即兌換" : "資源不足"}
+              </button>
+            </div>
+          `;
+          const btn = card.querySelector(".exchange-btn");
+          btn?.addEventListener("click", () => this.redeemRecipe(recipe.id));
+          this.elRecycleExchangeGrid.appendChild(card);
+        }
+      }
+    }
+
+    redeemRecipe(recipeId) {
+      if (!this.isAtRecycleStation()) {
+        this.showToast("📍 請先前往地圖左下角的「♻️ 環保資源回收兌換站」才能兌換道具喔！");
+        return;
+      }
+      const recipe = (EXCHANGE_RECIPES || []).find((r) => r.id === recipeId);
+      if (!recipe) return;
+
+      const canAfford = Object.entries(recipe.cost).every(
+        ([rType, need]) => (this.state.resources[rType] || 0) >= need
+      );
+      if (!canAfford) {
+        sound.playWrong();
+        this.showToast("🧺 回收資源還不夠喔，再去小鎮各處多蒐集一些吧！");
+        return;
+      }
+
+      let spentCount = 0;
+      for (const [rType, need] of Object.entries(recipe.cost)) {
+        this.state.resources[rType] = Math.max(0, (this.state.resources[rType] || 0) - need);
+        spentCount += need;
+      }
+      this.saveResources();
+
+      this.state.totalRecycled += spentCount;
+      this.saveRecycledTotal();
+
+      for (const [itemKey, qty] of Object.entries(recipe.grant)) {
+        if (ITEM_META[itemKey]) {
+          this.state.items[itemKey] = (this.state.items[itemKey] || 0) + qty;
+        }
+      }
+      this.saveItems();
+
+      this.state.score += recipe.ecoPoints || 0;
+      this.saveScore();
+      this.updateProgressUI();
+      this.renderRecycleModal();
+      this.updateLiveCard(this.state.activeStation || (this.state.nearRecycleStation ? RECYCLE_STATION : null));
+      sound.playItemGet();
+      this.showToast(`♻️ 兌換成功！已回收 ${spentCount} 件資源，獲得「${recipe.title}」並加贈環保積分 +${recipe.ecoPoints} 分！`);
+    }
+
     isAnyModalOpen() {
       return (
         !this.elQuizModal.classList.contains("hidden") ||
         !this.elHandbookModal.classList.contains("hidden") ||
         !this.elTeleportModal.classList.contains("hidden") ||
-        !this.elWelcomeModal.classList.contains("hidden")
+        !this.elWelcomeModal.classList.contains("hidden") ||
+        (this.elRecycleModal && !this.elRecycleModal.classList.contains("hidden")) ||
+        (this.elLeaderboardModal && !this.elLeaderboardModal.classList.contains("hidden")) ||
+        (this.elBreathModal && !this.elBreathModal.classList.contains("hidden"))
       );
     }
 
@@ -695,14 +1271,22 @@
       this.elHandbookModal.classList.add("hidden");
       this.elTeleportModal.classList.add("hidden");
       this.elWelcomeModal.classList.add("hidden");
+      this.closeRecycleModal();
+      this.closeLeaderboardModal();
+      this.closeBreathModal();
       sound.setQuizMusic(false);
       this.updateMusicLabel();
     }
 
     closeQuizModal() {
       this.elQuizModal.classList.add("hidden");
+      if (this.elBtnQuizDone) this.elBtnQuizDone.textContent = "回到地圖探索";
       sound.setQuizMusic(false);
       this.updateMusicLabel();
+      if (this.state.pendingAllClearLeaderboard) {
+        this.state.pendingAllClearLeaderboard = false;
+        this.openLeaderboardModal(true, true);
+      }
     }
 
     toggleModal(el) {
@@ -714,11 +1298,7 @@
 
     handleActionPress() {
       if (!this.elWelcomeModal.classList.contains("hidden")) {
-        sound.playClick();
-        sound.setSceneMusic(this.lastZone || "plaza");
-        sound.startBgm();
-        this.updateMusicLabel();
-        this.elWelcomeModal.classList.add("hidden");
+        this.handleLoginStart();
         return;
       }
 
@@ -729,10 +1309,11 @@
 
       if (this.isAnyModalOpen()) return;
 
-      for (const drop of LOTUS_DROPS) {
-        if (!this.state.collectedDrops.has(drop.id) &&
-          Math.hypot(this.state.player.x - drop.x, this.state.player.y - drop.y) < 48) {
-          this.collectDrop(drop);
+      const nowMs = Date.now();
+      for (const drop of (RECYCLE_DROPS || [])) {
+        const until = this.state.resourceCooldowns.get(drop.id) || 0;
+        if (nowMs >= until && Math.hypot(this.state.player.x - drop.x, this.state.player.y - drop.y) < 48) {
+          this.collectResource(drop);
           return;
         }
       }
@@ -743,19 +1324,27 @@
         return;
       }
 
+      if (this.state.nearRecycleStation) {
+        sound.playClick();
+        this.openRecycleModal();
+        return;
+      }
+
       if (this.state.nearbyNpc) {
         this.startNpcDialogue(this.state.nearbyNpc);
       }
     }
 
-    collectDrop(drop) {
-      this.state.collectedDrops.add(drop.id);
-      this.saveSet(DROPS_KEY, this.state.collectedDrops);
-      this.state.score += drop.points;
+    collectResource(drop) {
+      this.state.resourceCooldowns.set(drop.id, Date.now() + RESOURCE_RESPAWN_MS);
+      this.state.score += drop.points || 20;
       this.saveScore();
-      this.updateProgressUI();
-      sound.playCorrect();
-      this.showToast(`💧 拾獲「${drop.title}」！積分 +${drop.points} 分：${drop.quote}`);
+      this.grantResource(drop.type, 1);
+      const meta = RECYCLE_RESOURCE_META?.[drop.type];
+      sound.playItemGet();
+      this.showToast(
+        `♻️ 在「${drop.spotName}」撿到 ${meta.icon} ${meta.name} ×1！環保積分 +${drop.points} 分（帶去回收兌換站可換道具！）`
+      );
     }
 
     triggerEmote(emote) {
@@ -765,6 +1354,141 @@
       this.emoteTimer = setTimeout(() => {
         this.state.player.emote = null;
       }, 2100);
+
+      // 方案 5：靠近夥伴時按表情可主動打招呼／致敬，不打斷移動並獲得溫暖回饋
+      const { x, y } = this.state.player;
+      let nearestNpc = null;
+      let bestDist = Infinity;
+      for (const npc of NPCS) {
+        const d = Math.hypot(x - npc.x, y - npc.y);
+        if (d <= 155 && d < bestDist) {
+          bestDist = d;
+          nearestNpc = npc;
+        }
+      }
+      if (!nearestNpc) return;
+
+      const replyEmojis = { "😊": "💖", "🙏": "🙏", "🪷": "🌸", "💡": "✨" };
+      const replyLines = {
+        "😊": "看到你的微笑，一整天的心情都變明亮了！",
+        "🙏": "謝謝你很有禮貌地打招呼，真是位貼心的好孩子！",
+        "🪷": "口說好話、心存善念，我們一起把這份溫暖傳出去！",
+        "💡": "好點子閃閃發亮呢，繼續保持這份好奇心與勇氣喔！"
+      };
+      this.renderer.triggerVillagerReaction(nearestNpc.id, replyEmojis[emote] || "💖");
+
+      let greetBonus = "";
+      if (!this.state.greetedNpcs.has(nearestNpc.id)) {
+        this.state.greetedNpcs.add(nearestNpc.id);
+        this.saveSet(GREETED_KEY, this.state.greetedNpcs);
+        this.state.score += 25;
+        this.saveScore();
+        greetBonus = "（初次友善問候 +25 分！）";
+        if (this.state.greetedNpcs.size % 3 === 0) {
+          const resKey = RESOURCE_TYPES[(Math.floor(this.state.greetedNpcs.size / 3) - 1) % RESOURCE_TYPES.length];
+          const rMeta = RECYCLE_RESOURCE_META[resKey];
+          this.grantResource(resKey, 1);
+          sound.playItemGet();
+          greetBonus = `（已親切問候 ${this.state.greetedNpcs.size} 位夥伴，+25 分並獲贈 ${rMeta.icon} ${rMeta.name} ×1！）`;
+        } else {
+          this.updateProgressUI();
+        }
+      }
+      this.showToast(`${nearestNpc.emoji} ${nearestNpc.name}：「${replyLines[emote] || "你好呀！"}」${greetBonus}`);
+    }
+
+    clearBreathTimers() {
+      for (const tid of this.breathTimers) clearTimeout(tid);
+      this.breathTimers = [];
+      this.breathRunning = false;
+    }
+
+    openBreathModal() {
+      if (!this.elBreathModal) return;
+      this.clearBreathTimers();
+      this.elBreathCircle?.classList.remove("inhale", "exhale");
+      if (this.elBreathPhaseText) this.elBreathPhaseText.textContent = "準備好了嗎？按下方按鈕開始";
+      if (this.elBreathSubText) {
+        const rem = Math.max(0, 3 - this.state.breathRewards);
+        this.elBreathSubText.textContent =
+          rem > 0
+            ? `吸氣 4 秒 🌬️ → 吐氣 4 秒 🕊️（完成送環保回收資源，還可領取 ${rem} 次）`
+            : "吸氣 4 秒 🌬️ → 吐氣 4 秒 🕊️（隨時都能回來深呼吸放鬆喔！）";
+      }
+      if (this.elBtnBreathStart) {
+        this.elBtnBreathStart.disabled = false;
+        this.elBtnBreathStart.textContent = "🌬️ 開始 16 秒蓮花呼吸";
+      }
+      this.elBreathModal.classList.remove("hidden");
+    }
+
+    closeBreathModal() {
+      this.clearBreathTimers();
+      this.elBreathCircle?.classList.remove("inhale", "exhale");
+      this.elBreathModal?.classList.add("hidden");
+    }
+
+    startBreathingExercise() {
+      if (this.breathRunning || !this.elBreathModal) return;
+      this.clearBreathTimers();
+      this.breathRunning = true;
+      if (this.elBtnBreathStart) {
+        this.elBtnBreathStart.disabled = true;
+        this.elBtnBreathStart.textContent = "🪷 蓮花呼吸進行中…";
+      }
+
+      const phases = [
+        { delay: 0, cls: "inhale", text: "第 1 次・慢慢吸氣（4 秒）🌬️", sub: "把心裡的煩躁輕輕吸進來、交給微風…", tone: 392.0 },
+        { delay: 3900, cls: "exhale", text: "第 1 次・緩緩吐氣（4 秒）🕊️", sub: "肩膀放輕鬆，把緊繃和不開心慢慢吐出去…", tone: 293.66 },
+        { delay: 7800, cls: "inhale", text: "第 2 次・深深吸氣（4 秒）🌬️", sub: "感受陽光與平靜慢慢充滿胸口…", tone: 440.0 },
+        { delay: 11700, cls: "exhale", text: "第 2 次・舒緩吐氣（4 秒）🕊️", sub: "心靜下來之後，腦袋也變得更清楚囉！", tone: 329.63 }
+      ];
+
+      phases.forEach((ph) => {
+        const tid = setTimeout(() => {
+          if (!this.breathRunning) return;
+          this.elBreathCircle?.classList.remove("inhale", "exhale");
+          void this.elBreathCircle?.offsetWidth;
+          this.elBreathCircle?.classList.add(ph.cls);
+          if (this.elBreathPhaseText) this.elBreathPhaseText.textContent = ph.text;
+          if (this.elBreathSubText) this.elBreathSubText.textContent = ph.sub;
+          sound.playTone(ph.tone, 0.45, "sine", 0.045);
+        }, ph.delay);
+        this.breathTimers.push(tid);
+      });
+
+      const doneTid = setTimeout(() => {
+        if (!this.breathRunning) return;
+        this.breathRunning = false;
+        this.elBreathCircle?.classList.remove("inhale", "exhale");
+        this.state.score += 30;
+        this.saveScore();
+        let rewardText = "✨ 練習完成！心靈平靜積分 +30 分";
+        if (this.state.breathRewards < 3) {
+          const resKey = RESOURCE_TYPES[this.state.breathRewards % RESOURCE_TYPES.length];
+          const rMeta = RECYCLE_RESOURCE_META[resKey];
+          this.state.breathRewards += 1;
+          try {
+            localStorage.setItem(BREATH_COUNT_KEY, String(this.state.breathRewards));
+          } catch {
+            // ignore
+          }
+          this.grantResource(resKey, 1);
+          sound.playItemGet();
+          rewardText = `🕊️ 呼吸平靜完成！+30 分並獲得 ${rMeta.icon} ${rMeta.name} ×1（可到回收站換道具）！`;
+        } else {
+          this.updateProgressUI();
+          sound.playCorrect();
+        }
+        if (this.elBreathPhaseText) this.elBreathPhaseText.textContent = "🪷 內心找回平靜了！";
+        if (this.elBreathSubText) this.elBreathSubText.textContent = rewardText;
+        if (this.elBtnBreathStart) {
+          this.elBtnBreathStart.disabled = false;
+          this.elBtnBreathStart.textContent = "🔄 再練習一次";
+        }
+        this.showToast(rewardText);
+      }, 15600);
+      this.breathTimers.push(doneTid);
     }
 
     updateClock() {
@@ -790,10 +1514,12 @@
     startNpcDialogue(npc) {
       this.state.moveTarget = null;
       this.npcSession = { npc, index: 0, typing: false, fullText: "" };
-      this.elNpcName.textContent = `${npc.emoji} ${npc.name}（${npc.role}）`;
+      const stats = getNpcQuizStats(npc, this.state.solvedQuestions);
+      this.elNpcName.textContent = `${npc.emoji} ${npc.name}（${npc.role}）${stats.allDone ? "・✅ 已完成" : ""}`;
+      this.elNpcName.classList.toggle("done", stats.allDone);
 
       const aph = APHORISM_MAP.get(npc.aphorismId);
-      if (aph && this.elNpcAphorism) {
+      if (aph && this.elNpcAphorism && (!stats.hasQuiz || stats.allDone)) {
         this.elNpcAphorism.textContent = `🪷 靜思語：「${aph.quote}」`;
         this.elNpcAphorism.classList.remove("hidden");
       } else if (this.elNpcAphorism) {
@@ -801,13 +1527,14 @@
       }
 
       if (this.elBtnNpcChallenge) {
-        const hasQuiz = npc.questions && npc.questions.length > 0;
-        if (hasQuiz) {
-          const solved = npc.questions.filter((q) => this.state.solvedQuestions.has(q.id)).length;
-          this.elBtnNpcChallenge.textContent = `🎯 挑戰情境題 (${solved}/${npc.questions.length})`;
+        this.elBtnNpcChallenge.classList.toggle("done-btn", stats.allDone);
+        if (npc.questions && npc.questions.length > 0) {
+          this.elBtnNpcChallenge.textContent = stats.allDone
+            ? `✅ 已完成 (${stats.solved}/${stats.total}・再複習)`
+            : `🎯 挑戰情境題 (${stats.solved}/${stats.total})`;
           this.elBtnNpcChallenge.classList.remove("hidden");
         } else if (npc.stationId) {
-          this.elBtnNpcChallenge.textContent = "🎯 挑戰這句靜思語";
+          this.elBtnNpcChallenge.textContent = stats.allDone ? "✅ 已完成（再次複習）" : "🎯 挑戰這句靜思語";
           this.elBtnNpcChallenge.classList.remove("hidden");
         } else {
           this.elBtnNpcChallenge.classList.add("hidden");
@@ -826,7 +1553,7 @@
       clearInterval(this.typeTimer);
       this.npcSession = null;
       this.elNpcBox.classList.add("hidden");
-      this.updateLiveCard(this.state.activeStation);
+      this.updateLiveCard(this.state.activeStation || (this.state.nearRecycleStation ? RECYCLE_STATION : null));
     }
 
     typeNpcLine(text) {
@@ -834,6 +1561,7 @@
       this.npcSession.fullText = text;
       this.npcSession.typing = true;
       this.elNpcText.textContent = "";
+      sound.playNpcVoiceCue(this.npcSession.npc.id);
       let i = 0;
       this.typeTimer = setInterval(() => {
         if (!this.npcSession) {
@@ -842,7 +1570,7 @@
         }
         i += 1;
         this.elNpcText.textContent = text.slice(0, i);
-        if (i % 2 === 1) sound.playVoiceBlip();
+        if (i % 10 === 0) sound.playSoftTextTick();
         if (i >= text.length) {
           clearInterval(this.typeTimer);
           this.npcSession.typing = false;
@@ -893,6 +1621,7 @@
       }
 
       this.elToast.classList.add("hidden");
+      if (this.elBtnQuizDone) this.elBtnQuizDone.textContent = "回到地圖探索";
       this.elQuizModal.classList.remove("hidden");
       sound.setQuizMusic(true);
       this.updateMusicLabel();
@@ -927,8 +1656,12 @@
       if (!station) return;
       this.currentQuestionIdx = idx;
       this.currentHadMistake = false;
+      this.currentEliminateUsed = false;
+      this.currentHintUsed = false;
+      this.currentDoubleActive = false;
 
       const q = station.questions[idx];
+      const aphMain = APHORISM_MAP.get(q.aphorismId);
       const alreadySolved = this.state.solvedQuestions.has(q.id);
 
       this.elQuizTabs.innerHTML = "";
@@ -972,8 +1705,16 @@
         this.elQuizOptions.appendChild(btn);
       });
 
+      this.updateQuizItemsUI(alreadySolved);
+
       if (alreadySolved) {
-        this.elQuizExplain.innerHTML = `<strong>✅ 已掌握這句靜思語！</strong>${q.explanation}`;
+        const coreExp = aphMain?.explanation
+          ? `<div class="quiz-explain-core">📖 <strong>靜思語解說：</strong>${aphMain.explanation}</div>`
+          : "";
+        const empathyExp = aphMain?.empathy
+          ? `<div class="quiz-explain-empathy">💞 <strong>換位思考：</strong>${aphMain.empathy}</div>`
+          : "";
+        this.elQuizExplain.innerHTML = `<strong>✅ 已掌握這句靜思語！</strong>${q.explanation}${coreExp}${empathyExp}`;
         this.elQuizExplain.classList.remove("hidden");
         this.elQuizBadge.textContent = "✅ 本題已完成";
         this.elQuizBadge.classList.add("done");
@@ -987,37 +1728,152 @@
       if (this.elQuizScroll) this.elQuizScroll.scrollTop = 0;
     }
 
+    updateQuizItemsUI(alreadySolved = false) {
+      if (!this.elQuizItemsBar) return;
+      this.elQuizItemsBar.classList.toggle("hidden", alreadySolved);
+      if (alreadySolved) return;
+
+      const { eliminate, hint, double } = this.state.items;
+      if (this.elQuizQtyEliminate) this.elQuizQtyEliminate.textContent = String(eliminate);
+      if (this.elQuizQtyHint) this.elQuizQtyHint.textContent = String(hint);
+      if (this.elQuizQtyDouble) this.elQuizQtyDouble.textContent = String(double);
+
+      if (this.elBtnUseEliminate) {
+        this.elBtnUseEliminate.disabled = eliminate <= 0 || this.currentEliminateUsed;
+      }
+      if (this.elBtnUseHint) {
+        const hintVisible = !this.elQuizHint.classList.contains("hidden");
+        this.elBtnUseHint.disabled = hint <= 0 || this.currentHintUsed || hintVisible;
+      }
+      if (this.elBtnUseDouble) {
+        this.elBtnUseDouble.disabled = double <= 0 || this.currentDoubleActive;
+        this.elBtnUseDouble.classList.toggle("active-boost", this.currentDoubleActive);
+      }
+    }
+
+    useQuizItem(type) {
+      const station = this.currentQuizStation;
+      if (!station) return;
+      const q = station.questions[this.currentQuestionIdx];
+      if (!q || this.state.solvedQuestions.has(q.id)) return;
+      if ((this.state.items[type] || 0) <= 0) return;
+
+      if (type === "eliminate") {
+        if (this.currentEliminateUsed) return;
+        const wrongBtns = [...this.elQuizOptions.querySelectorAll(".quiz-option-btn")].filter(
+          (b) => !b.disabled && Number(b.dataset.aphorismId) !== q.aphorismId
+        );
+        if (wrongBtns.length === 0) return;
+
+        const targets = this.shuffleArray(wrongBtns).slice(0, 2);
+        targets.forEach((b) => {
+          b.disabled = true;
+          b.classList.add("eliminated");
+        });
+        this.currentEliminateUsed = true;
+        this.state.items.eliminate -= 1;
+        this.saveItems();
+        this.updateProgressUI();
+        this.updateQuizItemsUI(false);
+        sound.playItemUse();
+        this.showToast(`✂️ 已使用「刪除法錦囊」，幫你刪去 ${targets.length} 個錯誤選項！`);
+      } else if (type === "hint") {
+        if (this.currentHintUsed || !this.elQuizHint.classList.contains("hidden")) return;
+        this.currentHintUsed = true;
+        this.state.items.hint -= 1;
+        this.saveItems();
+        this.updateProgressUI();
+        const aphMain = APHORISM_MAP.get(q.aphorismId);
+        const empLine = aphMain?.empathy ? ` ｜ 💞 ${aphMain.empathy}` : "";
+        this.elQuizHint.textContent = `💡 智慧提示燈（不扣分）：${q.hint}${empLine}`;
+        this.elQuizHint.classList.remove("hidden");
+        this.updateQuizItemsUI(false);
+        sound.playItemUse();
+      } else if (type === "double") {
+        if (this.currentDoubleActive) return;
+        this.currentDoubleActive = true;
+        this.state.items.double -= 1;
+        this.saveItems();
+        this.updateProgressUI();
+        this.elQuizBadge.textContent = "🌟 雙倍積分已啟用！";
+        this.updateQuizItemsUI(false);
+        sound.playItemUse();
+        this.showToast("🌟 已啟用「雙倍積分卡」，答對本題分數加倍！");
+      }
+    }
+
     handleOptionSelect(btn, chosenId, q) {
       if (chosenId === q.aphorismId) {
         btn.classList.add("correct");
         this.elQuizOptions.querySelectorAll(".quiz-option-btn").forEach((b) => {
           b.disabled = true;
         });
+        if (this.elQuizItemsBar) this.elQuizItemsBar.classList.add("hidden");
 
         const isNewSolve = !this.state.solvedQuestions.has(q.id);
         let earned = 0;
+        let bonusMsg = "";
         if (isNewSolve) {
-          earned = this.currentHadMistake ? 100 : 150;
+          const base = this.currentHadMistake ? 100 : 150;
+          earned = this.currentDoubleActive ? base * 2 : base;
           this.state.solvedQuestions.add(q.id);
           this.saveSet(SOLVED_KEY, this.state.solvedQuestions);
           this.state.score += earned;
           this.saveScore();
+
+          // 連對兩題獎勵 & 完成站點獎勵（贈送環保回收資源，可至兌換站換道具）
+          if (!this.currentHadMistake) {
+            this.state.streak += 1;
+            if (this.state.streak % 2 === 0) {
+              const resKey = RESOURCE_TYPES[(this.state.streak / 2 - 1) % RESOURCE_TYPES.length];
+              const rMeta = RECYCLE_RESOURCE_META[resKey];
+              this.grantResource(resKey, 1);
+              bonusMsg = `♻️ 連對 ${this.state.streak} 題獲得 ${rMeta.icon} ${rMeta.name} ×1！`;
+            }
+          } else {
+            this.state.streak = 0;
+          }
+          this.saveStreak();
+
+          const stAllDone = this.currentQuizStation.questions.every((item) =>
+            this.state.solvedQuestions.has(item.id)
+          );
+          if (stAllDone && this.currentQuizStation.questions.length > 1) {
+            this.grantResource("bottle", 1);
+            this.grantResource("paper", 1);
+            bonusMsg = bonusMsg
+              ? `${bonusMsg} 🎊 全站完成再加贈 🧴寶特瓶＋📦廢紙類 各×1！`
+              : "🎊 完成本區全部挑戰，加贈 🧴寶特瓶＋📦廢紙類 各×1（可至回收兌換站換道具）！";
+          }
+
           this.updateProgressUI();
           this.updateLiveCard(this.state.activeStation);
         }
 
         if (this.state.solvedQuestions.size === APHORISMS.length && isNewSolve) {
           sound.playAllClear();
-          this.showToast("🏆 太棒了！你已集滿全部 50 句靜思語，成為靜思品德小達人！");
+          this.state.pendingAllClearLeaderboard = true;
+          if (this.elBtnQuizDone) {
+            this.elBtnQuizDone.textContent = "🏆 查看結算與積分排名";
+          }
+          this.submitCurrentScoreToLeaderboard();
+          this.showToast("🏆 太棒了！你已集滿全部 50 句靜思語！關閉題目視窗即可查看積分排名！");
         } else {
           sound.playCorrect();
           if (earned > 0) {
-            this.showToast(`🌟 答對了！靜思積分 +${earned} 分 (${this.state.solvedQuestions.size}/${APHORISMS.length})`);
+            this.showToast(`🌟 答對了！靜思積分 +${earned} 分 (${this.state.solvedQuestions.size}/${APHORISMS.length}) ${bonusMsg}`);
           }
         }
 
+        const aphMain = APHORISM_MAP.get(q.aphorismId);
+        const coreExp = aphMain?.explanation
+          ? `<div class="quiz-explain-core">📖 <strong>靜思語解說：</strong>${aphMain.explanation}</div>`
+          : "";
+        const empathyExp = aphMain?.empathy
+          ? `<div class="quiz-explain-empathy">💞 <strong>換位思考：</strong>${aphMain.empathy}</div>`
+          : "";
         this.elQuizHint.classList.add("hidden");
-        this.elQuizExplain.innerHTML = `<strong>✨ 靜思語智慧解析（+${earned} 分）</strong>${q.explanation}`;
+        this.elQuizExplain.innerHTML = `<strong>✨ 靜思語智慧解析（+${earned} 分）</strong>${q.explanation}${coreExp}${empathyExp}`;
         this.elQuizExplain.classList.remove("hidden");
         this.elQuizBadge.textContent = "✅ 答對了！";
         this.elQuizBadge.classList.add("done");
@@ -1029,11 +1885,14 @@
         }
       } else {
         this.currentHadMistake = true;
+        this.state.streak = 0;
+        this.saveStreak();
         btn.classList.add("wrong");
         btn.disabled = true;
         sound.playWrong();
         this.elQuizHint.textContent = `💡 靜思小提示：${q.hint}`;
         this.elQuizHint.classList.remove("hidden");
+        this.updateQuizItemsUI(false);
       }
     }
 
@@ -1051,8 +1910,233 @@
       this.renderQuestionAt((this.currentQuestionIdx + 1) % total);
     }
 
+    loadPlayerName() {
+      try {
+        return String(localStorage.getItem(PLAYER_NAME_KEY) || "").trim();
+      } catch {
+        return "";
+      }
+    }
+
+    savePlayerName(name) {
+      this.state.playerName = name;
+      try {
+        localStorage.setItem(PLAYER_NAME_KEY, name);
+      } catch {
+        // ignore
+      }
+    }
+
+    loadOrCreateSessionId() {
+      try {
+        const existing = localStorage.getItem(SESSION_ID_KEY);
+        if (existing) return existing;
+      } catch {
+        // ignore
+      }
+      return this.createNewSessionId();
+    }
+
+    createNewSessionId() {
+      const id = `js_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      try {
+        localStorage.setItem(SESSION_ID_KEY, id);
+      } catch {
+        // ignore
+      }
+      return id;
+    }
+
+    handleLoginStart() {
+      const rawName = this.elPlayerNameInput ? this.elPlayerNameInput.value : this.state.playerName;
+      const cleanName = String(rawName || "").trim().slice(0, 20);
+      if (!cleanName) {
+        sound.playWrong();
+        if (this.elPlayerNameInput) {
+          this.elPlayerNameInput.classList.add("input-error");
+          this.elPlayerNameInput.focus();
+        }
+        this.showToast("✏️ 請先輸入你的姓名或暱稱，才能開始冒險與計算排名喔！");
+        return;
+      }
+
+      sound.playClick();
+      this.savePlayerName(cleanName);
+      this.updateProgressUI();
+      sound.setSceneMusic(this.lastZone || "plaza");
+      sound.startBgm();
+      this.updateMusicLabel();
+      this.elWelcomeModal.classList.add("hidden");
+      this.showToast(`👋 歡迎「${cleanName}」展開靜思生活大冒險！`);
+    }
+
+    getLeaderboardPayload() {
+      const name = this.state.playerName || "小冒險家";
+      return {
+        session_id: this.state.sessionId,
+        player_name: name,
+        score: this.state.score,
+        solved_count: this.state.solvedQuestions.size,
+        recycled_count: this.state.totalRecycled,
+        avatar_style: this.state.player.avatarStyle || "boy",
+        is_completed: this.state.solvedQuestions.size >= APHORISMS.length
+      };
+    }
+
+    async submitCurrentScoreToLeaderboard() {
+      if (!SupabaseLeaderboard) return { ok: false, mode: "local" };
+      return await SupabaseLeaderboard.submitScore(this.getLeaderboardPayload());
+    }
+
+    escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async openLeaderboardModal(submitNow = true, isAllClear = false) {
+      if (!this.elLeaderboardModal) return;
+      this.elToast.classList.add("hidden");
+      this.closeAllModals();
+
+      const allDone = isAllClear || this.state.solvedQuestions.size >= APHORISMS.length;
+      if (this.elLbModalTitle) {
+        this.elLbModalTitle.textContent = allDone ? "🏆 恭喜完成全部挑戰！積分結算排名" : "🏆 遊戲結算與積分排行榜";
+      }
+      if (this.elLbModalSubtitle) {
+        this.elLbModalSubtitle.textContent = allDone
+          ? "太厲害了！你已完成全部 50 句靜思語，快來看看你的排名成績！"
+          : "已結算本次冒險積分！你可以查看目前排名、繼續冒險或換下一位同學登入。";
+      }
+      if (this.elLbMyName) {
+        const av = this.state.player.avatarStyle === "girl" ? "👧" : "👦";
+        this.elLbMyName.textContent = `${av} ${this.state.playerName || "小冒險家"}`;
+      }
+      if (this.elLbMyScore) this.elLbMyScore.textContent = String(this.state.score);
+      if (this.elLbMySolved) this.elLbMySolved.textContent = `${this.state.solvedQuestions.size} / ${APHORISMS.length}`;
+      if (this.elLbMyRecycled) this.elLbMyRecycled.textContent = String(this.state.totalRecycled);
+      if (this.elLbMyRank) this.elLbMyRank.textContent = "登錄排名中…";
+
+      this.elLeaderboardModal.classList.remove("hidden");
+      await this.refreshLeaderboard(submitNow);
+    }
+
+    closeLeaderboardModal() {
+      this.elLeaderboardModal?.classList.add("hidden");
+    }
+
+    async refreshLeaderboard(submitFirst = false) {
+      if (!this.elLbList || !SupabaseLeaderboard) return;
+      this.elLbList.innerHTML = `<div class="info-block" style="text-align:center;">⏳ 正在載入排行榜…</div>`;
+
+      let submitRes = null;
+      if (submitFirst) {
+        submitRes = await this.submitCurrentScoreToLeaderboard();
+      }
+      const res = await SupabaseLeaderboard.fetchLeaderboard(50);
+
+      if (this.elLbDbStatus) {
+        if (res.mode === "supabase" && res.ok) {
+          this.elLbDbStatus.textContent = "🟢 Supabase 雲端排行榜已連線";
+        } else if (res.reason === "not_configured") {
+          this.elLbDbStatus.textContent = "🟡 目前為本機排行榜（填入 Supabase 設定即可多人雲端排名）";
+        } else {
+          this.elLbDbStatus.textContent = "🟠 雲端連線失敗，暫時顯示本機排行榜";
+        }
+      }
+
+      if (submitFirst && submitRes && !submitRes.ok && submitRes.reason && submitRes.reason !== "not_configured") {
+        this.showToast("⚠️ Supabase 雲端上傳失敗，已先儲存至本機排行榜！");
+      }
+
+      const rows = res.rows || [];
+      const myIdx = rows.findIndex((r) => r.session_id === this.state.sessionId);
+      if (this.elLbMyRank) {
+        this.elLbMyRank.textContent = myIdx >= 0 ? `目前第 ${myIdx + 1} 名（共 ${rows.length} 位）` : `尚未上榜（共 ${rows.length} 位）`;
+      }
+
+      if (rows.length === 0) {
+        this.elLbList.innerHTML = `<div class="info-block" style="text-align:center;">目前還沒有排名紀錄，快點「結算／重新整理」搶下第一名吧！</div>`;
+        return;
+      }
+
+      const medals = ["🥇", "🥈", "🥉"];
+      this.elLbList.innerHTML = "";
+      rows.forEach((row, idx) => {
+        const isMe = row.session_id === this.state.sessionId;
+        const rankStr = idx < 3 ? medals[idx] : `#${idx + 1}`;
+        const av = row.avatar_style === "girl" ? "👧" : "👦";
+        const clearTag = row.is_completed ? `<span class="lb-clear-tag">🏆 全破</span>` : "";
+        const meTag = isMe ? `<span class="lb-clear-tag" style="background:#dbeafe;color:#1e40af;">📍 你</span>` : "";
+
+        const el = document.createElement("div");
+        el.className = `lb-row${idx < 3 ? ` rank-${idx + 1}` : ""}${isMe ? " is-me" : ""}`;
+        el.innerHTML = `
+          <div class="lb-rank-num">${rankStr}</div>
+          <div class="lb-row-name">${av} ${this.escapeHtml(row.player_name)} ${clearTag} ${meTag}</div>
+          <div class="lb-row-meta">📖 ${row.solved_count || 0}/50 ｜ ♻️ ${row.recycled_count || 0}件</div>
+          <div class="lb-row-score">🌟 ${row.score || 0} 分</div>
+        `;
+        this.elLbList.appendChild(el);
+      });
+    }
+
+    async resetForNewPlayer() {
+      await this.submitCurrentScoreToLeaderboard();
+
+      const keysToClear = [
+        SOLVED_KEY,
+        SCORE_KEY,
+        RESOURCES_KEY,
+        RECYCLED_TOTAL_KEY,
+        ITEMS_KEY,
+        STREAK_KEY,
+        PRACTICED_KEY,
+        PRACTICED_REWARD_KEY,
+        GREETED_KEY,
+        BREATH_COUNT_KEY,
+        PLAYER_NAME_KEY
+      ];
+      for (const k of keysToClear) {
+        try {
+          localStorage.removeItem(k);
+        } catch {
+          // ignore
+        }
+      }
+
+      this.state.solvedQuestions = new Set();
+      this.state.resources = { bottle: 0, paper: 0, can: 0, battery: 0, plastic: 0 };
+      this.state.resourceCooldowns = new Map();
+      this.state.totalRecycled = 0;
+      this.state.score = 0;
+      this.state.items = { eliminate: 1, hint: 1, double: 0 };
+      this.state.streak = 0;
+      this.state.practicedAphorisms = new Set();
+      this.state.practicedRewarded = new Set();
+      this.state.greetedNpcs = new Set();
+      this.state.breathRewards = 0;
+      this.state.playerName = "";
+      this.state.sessionId = this.createNewSessionId();
+      this.state.pendingAllClearLeaderboard = false;
+
+      if (this.elPlayerNameInput) this.elPlayerNameInput.value = "";
+      this.teleportTo(ZONE_META.plaza.spawn.x, ZONE_META.plaza.spawn.y);
+      this.updateProgressUI();
+      this.closeAllModals();
+      this.elWelcomeModal.classList.remove("hidden");
+      this.elPlayerNameInput?.focus();
+      this.showToast("🆕 已準備好迎接下一位冒險者，請輸入姓名登入！");
+    }
+
     updateProgressUI() {
       const solvedCount = this.state.solvedQuestions.size;
+      if (this.elHudPlayerName) {
+        this.elHudPlayerName.textContent = this.state.playerName || "未登入";
+      }
       if (this.elProgressCounter) {
         this.elProgressCounter.textContent = `${solvedCount} / ${APHORISMS.length}`;
       }
@@ -1062,53 +2146,188 @@
       if (this.elHandbookScoreMini) {
         this.elHandbookScoreMini.textContent = `${this.state.score} 分`;
       }
+      if (this.elResBottle) this.elResBottle.textContent = String(this.state.resources.bottle || 0);
+      if (this.elResPaper) this.elResPaper.textContent = String(this.state.resources.paper || 0);
+      if (this.elResCan) this.elResCan.textContent = String(this.state.resources.can || 0);
+      if (this.elResBattery) this.elResBattery.textContent = String(this.state.resources.battery || 0);
+      if (this.elResPlastic) this.elResPlastic.textContent = String(this.state.resources.plastic || 0);
+
+      if (this.elItemEliminate) this.elItemEliminate.textContent = String(this.state.items.eliminate || 0);
+      if (this.elItemHint) this.elItemHint.textContent = String(this.state.items.hint || 0);
+      if (this.elItemDouble) this.elItemDouble.textContent = String(this.state.items.double || 0);
     }
 
-    renderHandbook() {
-      const solvedAphorismIds = new Set();
-      const aphorismToStation = new Map();
+    getAphorismLinkMap() {
+      const map = new Map();
       for (const src of ALL_CHALLENGE_SOURCES) {
         for (const q of src.questions) {
-          aphorismToStation.set(q.aphorismId, { station: src, question: q });
+          map.set(q.aphorismId, { station: src, question: q });
+        }
+      }
+      return map;
+    }
+
+    getSolvedAphorismIds() {
+      const set = new Set();
+      for (const src of ALL_CHALLENGE_SOURCES) {
+        for (const q of src.questions) {
           if (this.state.solvedQuestions.has(q.id)) {
-            solvedAphorismIds.add(q.aphorismId);
+            set.add(q.aphorismId);
           }
         }
       }
+      return set;
+    }
+
+    openAphorismDetail(aphId) {
+      const aph = APHORISM_MAP.get(aphId);
+      if (!aph || !this.elAphorismDetail) return;
+      this.activeAphorismId = aphId;
+      const unlocked = this.getSolvedAphorismIds().has(aphId);
+      const practiced = this.state.practicedAphorisms.has(aphId);
+      const catMeta = CATEGORY_META[aph.category];
+      const selMeta = SEL_META && SEL_META[aph.sel];
+      const link = this.getAphorismLinkMap().get(aphId);
+
+      this.elDetailStatusBadge.textContent = `第 ${aph.id} / 50 句・${unlocked ? "✅ 已學會" : "🎯 尚未挑戰"}`;
+      this.elDetailStatusBadge.classList.toggle("collected", unlocked);
+      this.elDetailCatPill.textContent = `${catMeta ? catMeta.icon : "🪷"} ${catMeta ? catMeta.name : "靜思智慧"}`;
+      if (this.elDetailSelPill && selMeta) {
+        this.elDetailSelPill.textContent = `${selMeta.icon} SEL 素養：${selMeta.name}`;
+      }
+      this.elDetailQuote.textContent = `「${aph.quote}」`;
+      this.elDetailExplanation.textContent = aph.explanation || aph.context;
+      if (this.elDetailEmpathySec && this.elDetailEmpathy) {
+        this.elDetailEmpathySec.classList.toggle("hidden", !aph.empathy);
+        this.elDetailEmpathy.textContent = aph.empathy || "";
+      }
+      this.elDetailContext.textContent = aph.context;
+
+      if (this.elBtnDetailPractice) {
+        this.elBtnDetailPractice.classList.toggle("checked", practiced);
+        this.elBtnDetailPractice.textContent = practiced ? "✅ 今天有做到！" : "🌱 我今天有試著做到！";
+      }
+      if (this.elDetailPracticeHint) {
+        this.elDetailPracticeHint.textContent = practiced
+          ? `已記錄實踐（累積 ${this.state.practicedAphorisms.size}/50 項）`
+          : "第一次實踐打卡可得 +20 成長積分";
+      }
+
+      if (this.elBtnDetailChallenge) {
+        this.elBtnDetailChallenge.classList.toggle("hidden", !link);
+        if (link) {
+          this.elBtnDetailChallenge.textContent = unlocked
+            ? `📖 再複習（${link.station.name}）`
+            : `🎯 前往挑戰（${link.station.name}）`;
+        }
+      }
+
+      this.elHandbookGrid.classList.add("hidden");
+      this.elHandbookSelBar?.classList.add("hidden");
+      this.elHandbookTools?.classList.add("hidden");
+      this.elHandbookTabs?.classList.add("hidden");
+      this.elAphorismDetail.classList.remove("hidden");
+    }
+
+    closeAphorismDetail() {
+      this.activeAphorismId = null;
+      this.elAphorismDetail?.classList.add("hidden");
+      this.elHandbookGrid?.classList.remove("hidden");
+      this.elHandbookSelBar?.classList.remove("hidden");
+      this.elHandbookTools?.classList.remove("hidden");
+      this.elHandbookTabs?.classList.remove("hidden");
+    }
+
+    toggleAphorismPractice(aphId) {
+      const key = String(aphId);
+      if (this.state.practicedAphorisms.has(aphId)) {
+        this.state.practicedAphorisms.delete(aphId);
+        sound.playClick();
+      } else {
+        this.state.practicedAphorisms.add(aphId);
+        if (!this.state.practicedRewarded.has(key)) {
+          this.state.practicedRewarded.add(key);
+          this.saveSet(PRACTICED_REWARD_KEY, this.state.practicedRewarded);
+          this.state.score += 20;
+          this.saveScore();
+          this.updateProgressUI();
+          sound.playCorrect();
+          this.showToast(`🌱 好棒！記錄今日生活實踐，獲得 +20 成長積分！（已實踐 ${this.state.practicedAphorisms.size}/50 句）`);
+        } else {
+          sound.playClick();
+        }
+      }
+      this.saveSet(PRACTICED_KEY, this.state.practicedAphorisms);
+      this.openAphorismDetail(aphId);
+      this.renderHandbook();
+    }
+
+    renderHandbookSelBar(solvedAphorismIds) {
+      if (!this.elHandbookSelBar || !SEL_META) return;
+      const chips = [];
+      for (const [selKey, meta] of Object.entries(SEL_META)) {
+        const items = APHORISMS.filter((a) => a.sel === selKey);
+        const solvedCount = items.filter((a) => solvedAphorismIds.has(a.id)).length;
+        chips.push(`<span class="sel-stat-chip">${meta.icon} ${meta.name} ${solvedCount}/${items.length}</span>`);
+      }
+      chips.push(`<span class="sel-stat-chip practiced">🌱 生活實踐 ${this.state.practicedAphorisms.size}/50</span>`);
+      this.elHandbookSelBar.innerHTML = chips.join("");
+    }
+
+    renderHandbook() {
+      const solvedAphorismIds = this.getSolvedAphorismIds();
+      const aphorismToStation = this.getAphorismLinkMap();
+      this.renderHandbookSelBar(solvedAphorismIds);
 
       const count = solvedAphorismIds.size;
       this.elHandbookSummary.textContent =
         count >= APHORISMS.length
-          ? "🏆 恭喜點亮全部 50 句靜思語！每一句都化為你生活中的好品德！"
-          : `已點亮 ${count} / ${APHORISMS.length} 句靜思語！點擊未解鎖卡片可直接傳送到該情境站挑戰。`;
+          ? "🏆 恭喜點亮全部 50 句靜思語！點擊任何卡片可隨時複習完整白話解說與實踐打卡。"
+          : `已點亮 ${count} / ${APHORISMS.length} 句！點擊任何卡片即可閱讀解說、同理心視角與實踐打卡。`;
 
-      const list = APHORISMS.filter(
-        (a) => this.handbookFilter === "all" || a.category === this.handbookFilter
-      );
+      const keyword = (this.handbookSearch || "").toLowerCase();
+      const list = APHORISMS.filter((a) => {
+        if (this.handbookFilter !== "all" && a.category !== this.handbookFilter) return false;
+        const unlocked = solvedAphorismIds.has(a.id);
+        if (this.handbookStatus === "solved" && !unlocked) return false;
+        if (this.handbookStatus === "unsolved" && unlocked) return false;
+        if (keyword) {
+          const hay = `${a.quote} ${a.explanation || ""} ${a.context || ""} ${a.empathy || ""}`.toLowerCase();
+          if (!hay.includes(keyword)) return false;
+        }
+        return true;
+      });
 
       this.elHandbookGrid.innerHTML = "";
+      if (list.length === 0) {
+        this.elHandbookGrid.innerHTML = `<div class="info-block" style="grid-column: 1 / -1; text-align:center;">找不到符合條件的靜思語，試試看清空搜尋或切換分類！</div>`;
+        return;
+      }
+
       for (const aph of list) {
         const unlocked = solvedAphorismIds.has(aph.id);
+        const practiced = this.state.practicedAphorisms.has(aph.id);
         const catMeta = CATEGORY_META[aph.category];
+        const selMeta = SEL_META && SEL_META[aph.sel];
         const link = aphorismToStation.get(aph.id);
 
         const card = document.createElement("div");
         card.className = `stamp-card${unlocked ? " collected" : ""}`;
         card.innerHTML = `
           <div class="stamp-card-top">
-            <span class="stamp-card-icon">${catMeta ? catMeta.icon : "🪷"}</span>
+            <span class="stamp-card-icon">${catMeta ? catMeta.icon : "🪷"} #${aph.id}</span>
             <span class="stamp-mark">${unlocked ? "✅ 已學會" : `📍 ${link ? link.station.name : "待探索"}`}</span>
           </div>
           <h4>${aph.quote}</h4>
-          <p>${aph.context}</p>
+          <p>${aph.explanation || aph.context}</p>
+          <div class="stamp-card-footer">
+            <span>${selMeta ? `<span class="stamp-sel-tag">${selMeta.icon} ${selMeta.name}</span>` : ""} ${practiced ? `<span class="stamp-practice-tag">🌱 已實踐</span>` : ""}</span>
+            <span>📖 詳解 ➜</span>
+          </div>
         `;
         card.addEventListener("click", () => {
           sound.playClick();
-          this.elHandbookModal.classList.add("hidden");
-          if (link) {
-            this.teleportTo(link.station.x, link.station.y + 60);
-            this.openStationQuiz(link.station, link.question.id);
-          }
+          this.openAphorismDetail(aph.id);
         });
         this.elHandbookGrid.appendChild(card);
       }
@@ -1169,12 +2388,28 @@
         }
       }
 
-      if (bestStation !== this.state.activeStation) {
+      const nearRecycle = Boolean(
+        RECYCLE_STATION &&
+          !bestStation &&
+          Math.hypot(x - RECYCLE_STATION.x, y - RECYCLE_STATION.y) <= RECYCLE_STATION.radius
+      );
+      const approachingRecycle = Boolean(
+        RECYCLE_STATION &&
+          !bestStation &&
+          !nearRecycle &&
+          !approachStation &&
+          Math.hypot(x - RECYCLE_STATION.x, y - RECYCLE_STATION.y) <= RECYCLE_STATION.radius + 125
+      );
+
+      if (bestStation !== this.state.activeStation || nearRecycle !== this.state.nearRecycleStation) {
         this.state.activeStation = bestStation;
-        if (bestStation) sound.playDiscover();
-        this.updateLiveCard(bestStation);
+        this.state.nearRecycleStation = nearRecycle;
+        if (bestStation || nearRecycle) sound.playDiscover();
+        this.updateLiveCard(bestStation || (nearRecycle ? RECYCLE_STATION : null));
       }
-      this.updateApproachHint(bestStation ? null : approachStation);
+      this.updateApproachHint(
+        bestStation || nearRecycle ? null : approachStation || (approachingRecycle ? RECYCLE_STATION : null)
+      );
 
       let nearNpc = null;
       let npcDist = Infinity;
@@ -1197,6 +2432,9 @@
       } else if (this.state.activeStation) {
         this.elMobileActionLabel.textContent = "答題";
         this.elMobileActionBtn.classList.add("ready");
+      } else if (this.state.nearRecycleStation) {
+        this.elMobileActionLabel.textContent = "兌換";
+        this.elMobileActionBtn.classList.add("ready");
       } else if (this.state.nearbyNpc) {
         this.elMobileActionLabel.textContent = "對話";
         this.elMobileActionBtn.classList.add("ready");
@@ -1212,7 +2450,11 @@
         this.elApproachPill.classList.add("hidden");
         return;
       }
-      this.elApproachPill.textContent = `✨ 前方情境站：${st.icon} ${st.name} — 再靠近一點即可答題！`;
+      if (RECYCLE_STATION && st.id === RECYCLE_STATION.id) {
+        this.elApproachPill.textContent = "♻️ 前方指定兌換地點：環保資源回收兌換站 — 再靠近即可用回收資源兌換道具！";
+      } else {
+        this.elApproachPill.textContent = `✨ 前方情境站：${st.icon} ${st.name} — 再靠近一點即可答題！`;
+      }
       this.elApproachPill.classList.remove("hidden");
     }
 
@@ -1221,6 +2463,22 @@
         this.elLiveCard.classList.add("hidden");
         return;
       }
+
+      if (RECYCLE_STATION && st.id === RECYCLE_STATION.id) {
+        const resTotal = RESOURCE_TYPES.reduce((sum, k) => sum + (this.state.resources[k] || 0), 0);
+        this.elLiveTag.textContent = st.zoneTag;
+        this.elLiveTag.className = "live-tag shop";
+        this.elLiveStatus.textContent = `♻️ 持有資源 ${resTotal} 件`;
+        this.elLiveStatus.classList.toggle("collected", resTotal > 0);
+        this.elLiveIcon.textContent = st.icon;
+        this.elLiveTitle.textContent = st.name;
+        this.elLiveDesc.textContent = st.shortDesc;
+        this.elBtnLiveBreathe?.classList.add("hidden");
+        this.elBtnLiveExplore.innerHTML = "<span>開啟資源兌換道具</span><span>♻️</span>";
+        this.elLiveCard.classList.remove("hidden");
+        return;
+      }
+
       const solvedInStation = st.questions.filter((q) => this.state.solvedQuestions.has(q.id)).length;
       const totalInStation = st.questions.length;
       const allDone = solvedInStation >= totalInStation;
@@ -1234,6 +2492,10 @@
       this.elLiveIcon.textContent = st.icon;
       this.elLiveTitle.textContent = st.name;
       this.elLiveDesc.textContent = st.shortDesc;
+      if (this.elBtnLiveBreathe) {
+        this.elBtnLiveBreathe.classList.toggle("hidden", st.zone !== "mind");
+      }
+      this.elBtnLiveExplore.innerHTML = "<span>挑戰靜思語情境</span><span>➜</span>";
       this.elLiveCard.classList.remove("hidden");
     }
 
@@ -1281,6 +2543,16 @@
         sound.playStep();
       } else {
         p.moving = false;
+      }
+
+      // 走過散落各處的環保回收資源自動拾獲（一段時間後會重新生成）
+      const collectNowMs = Date.now();
+      for (const drop of (RECYCLE_DROPS || [])) {
+        const until = this.state.resourceCooldowns.get(drop.id) || 0;
+        if (collectNowMs >= until && Math.hypot(p.x - drop.x, p.y - drop.y) < 38) {
+          this.collectResource(drop);
+          break;
+        }
       }
 
       // 碰到遊戲中的人物自動觸發對話與靜思語分享（離開人物範圍後才會再次觸發）
