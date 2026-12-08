@@ -15,7 +15,7 @@ window.JingSiGame = window.JingSiGame || {};
       name: "校園書香慢步曲",
       stepMs: 265,
       leadWave: "sine",
-      leadVol: 0.03,
+      leadVol: 0.068,
       shaker: false,
       woodblock: false,
       // Cmaj7 - G/B - Am7 - Fmaj7
@@ -42,7 +42,7 @@ window.JingSiGame = window.JingSiGame || {};
       name: "溫暖居家八音盒",
       stepMs: 295,
       leadWave: "sine",
-      leadVol: 0.032,
+      leadVol: 0.072,
       shaker: false,
       woodblock: false,
       // Gmaj7 - Em7 - Cmaj7 - D7
@@ -69,7 +69,7 @@ window.JingSiGame = window.JingSiGame || {};
       name: "戶外微風田園曲",
       stepMs: 280,
       leadWave: "sine",
-      leadVol: 0.03,
+      leadVol: 0.068,
       shaker: false,
       woodblock: false,
       // Dmaj7 五聲柔和曲調
@@ -111,24 +111,59 @@ window.JingSiGame = window.JingSiGame || {};
   class SoundEngine {
     constructor() {
       this.ctx = null;
+      this.masterGain = null;
       this.noiseBuffer = null;
       this.enabled = true;
       this.bgmRunning = false;
+      this.unlocked = false;
       this.lastStepAt = 0;
       this.bgmTimer = null;
       this.bgmStep = 0;
       this.sceneZone = "outdoor";
       this.quizMode = false;
+      this.bindMobileUnlock();
+    }
+
+    bindMobileUnlock() {
+      if (typeof window === "undefined" || typeof document === "undefined") return;
+      const unlockHandler = () => {
+        if (!this.enabled) return;
+        this.unlock();
+      };
+      for (const ev of ["touchstart", "touchend", "pointerdown", "mousedown", "click"]) {
+        window.addEventListener(ev, unlockHandler, { capture: true, passive: true });
+      }
+      if (typeof document.addEventListener === "function") {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && this.enabled && this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        });
+      }
+    }
+
+    configureAudioSession() {
+      try {
+        if (typeof navigator !== "undefined" && navigator.audioSession && navigator.audioSession.type !== "playback") {
+          navigator.audioSession.type = "playback";
+        }
+      } catch {
+        // ignore unsupported browsers
+      }
     }
 
     ensureContext() {
       if (!this.enabled) return null;
+      this.configureAudioSession();
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 1.0;
+        this.masterGain.connect(this.ctx.destination);
       }
-      if (this.ctx.state === "suspended") {
+      if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
         this.ctx.resume().catch(() => {});
       }
       if (!this.noiseBuffer && this.ctx) {
@@ -143,6 +178,34 @@ window.JingSiGame = window.JingSiGame || {};
       return this.ctx;
     }
 
+    unlock() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      if (!this.unlocked) {
+        try {
+          const silentBuf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = silentBuf;
+          src.connect(this.masterGain || ctx.destination);
+          src.start(0);
+          this.unlocked = true;
+        } catch {
+          // ignore
+        }
+      }
+      if (ctx.state !== "running") {
+        ctx.resume()
+          .then(() => {
+            if (this.enabled && this.bgmRunning && !this.bgmTimer) {
+              this.scheduleNextBgmTick();
+            }
+          })
+          .catch(() => {});
+      } else if (this.enabled && this.bgmRunning && !this.bgmTimer) {
+        this.scheduleNextBgmTick();
+      }
+    }
+
     getActiveTrackKey() {
       return TRACKS[this.sceneZone] ? this.sceneZone : "outdoor";
     }
@@ -154,13 +217,13 @@ window.JingSiGame = window.JingSiGame || {};
     startBgm() {
       if (!this.enabled) return;
       this.bgmRunning = true;
-      this.ensureContext();
+      this.unlock();
       this.scheduleNextBgmTick();
     }
 
-    playShaker(vol = 0.008) {
+    playShaker(vol = 0.012) {
       const ctx = this.ensureContext();
-      if (!ctx || !this.noiseBuffer) return;
+      if (!ctx || ctx.state !== "running" || !this.noiseBuffer) return;
       const now = ctx.currentTime;
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
@@ -173,7 +236,7 @@ window.JingSiGame = window.JingSiGame || {};
       gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.045);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.masterGain || ctx.destination);
       src.start(now);
       src.stop(now + 0.05);
     }
@@ -185,7 +248,16 @@ window.JingSiGame = window.JingSiGame || {};
       }
       if (!this.enabled || !this.bgmRunning) return;
 
+      const ctx = this.ensureContext();
       const track = TRACKS[this.getActiveTrackKey()];
+      if (!ctx || ctx.state !== "running") {
+        // 手機瀏覽器尚未解鎖完成時先保留排程，不推進音符，解鎖後立刻出聲
+        this.bgmTimer = setTimeout(() => {
+          this.scheduleNextBgmTick();
+        }, 250);
+        return;
+      }
+
       const step = this.bgmStep % 32;
 
       // 1. 柔和主旋律（長音餘韻與輕柔泛音）
@@ -193,25 +265,25 @@ window.JingSiGame = window.JingSiGame || {};
       if (leadNote) {
         const dur = (track.stepMs / 1000) * 1.9;
         this.playTone(leadNote, dur, track.leadWave, track.leadVol);
-        this.playTone(leadNote * 2, dur * 0.55, "sine", track.leadVol * 0.14);
+        this.playTone(leadNote * 2, dur * 0.55, "sine", track.leadVol * 0.16);
       }
 
       // 2. 暖色低音貝斯線
       const bassNote = track.bass[step];
       if (bassNote) {
-        this.playTone(bassNote, (track.stepMs / 1000) * 2.2, "sine", 0.018);
+        this.playTone(bassNote, (track.stepMs / 1000) * 2.2, "sine", 0.036);
       }
 
       // 3. 柔和三和弦／七和弦伴奏鋪底
       const chordNotes = track.chords[step];
       if (chordNotes) {
         chordNotes.forEach((cn, idx) => {
-          this.playTone(cn, (track.stepMs / 1000) * 3.6, "sine", 0.009, idx * 0.025);
+          this.playTone(cn, (track.stepMs / 1000) * 3.6, "sine", 0.02, idx * 0.025);
         });
       }
 
       if (track.shaker && step % 2 === 1) {
-        this.playShaker(0.007);
+        this.playShaker(0.01);
       }
 
       this.bgmStep += 1;
@@ -255,7 +327,7 @@ window.JingSiGame = window.JingSiGame || {};
 
     playTone(freq, duration = 0.08, type = "sine", volume = 0.08, delay = 0) {
       const ctx = this.ensureContext();
-      if (!ctx) return;
+      if (!ctx || ctx.state !== "running") return;
       const now = ctx.currentTime + delay;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -265,7 +337,7 @@ window.JingSiGame = window.JingSiGame || {};
       gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.masterGain || ctx.destination);
       osc.start(now);
       osc.stop(now + duration + 0.03);
     }
@@ -315,7 +387,7 @@ window.JingSiGame = window.JingSiGame || {};
      */
     playSoftTextTick() {
       const ctx = this.ensureContext();
-      if (!ctx || !this.noiseBuffer) return;
+      if (!ctx || ctx.state !== "running" || !this.noiseBuffer) return;
       const now = ctx.currentTime;
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
@@ -329,7 +401,7 @@ window.JingSiGame = window.JingSiGame || {};
       gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.032);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.masterGain || ctx.destination);
       src.start(now);
       src.stop(now + 0.035);
     }
