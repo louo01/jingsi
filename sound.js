@@ -115,6 +115,7 @@ window.JingSiGame = window.JingSiGame || {};
       this.noiseBuffer = null;
       this.enabled = true;
       this.bgmRunning = false;
+      this.pausedByLifecycle = false;
       this.unlocked = false;
       this.lastStepAt = 0;
       this.bgmTimer = null;
@@ -124,10 +125,66 @@ window.JingSiGame = window.JingSiGame || {};
       this.bindMobileUnlock();
     }
 
+    suspendForBackground(permanent = false) {
+      this.pausedByLifecycle = true;
+      if (this.bgmTimer) {
+        clearTimeout(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+      if (permanent) {
+        this.bgmRunning = false;
+      }
+      if (this.masterGain && this.ctx) {
+        try {
+          this.masterGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        } catch {
+          this.masterGain.gain.value = 0;
+        }
+      }
+      if (this.ctx && this.ctx.state === "running") {
+        this.ctx.suspend().catch(() => {});
+      }
+      if (permanent && this.ctx && typeof this.ctx.close === "function") {
+        try {
+          this.ctx.close().catch(() => {});
+        } catch {
+          // ignore
+        }
+        this.ctx = null;
+        this.masterGain = null;
+      }
+    }
+
+    resumeFromBackground() {
+      if (typeof document !== "undefined" && (document.hidden || document.visibilityState !== "visible")) {
+        return;
+      }
+      this.pausedByLifecycle = false;
+      if (!this.enabled) return;
+      if (this.masterGain && this.ctx) {
+        try {
+          this.masterGain.gain.setValueAtTime(1.0, this.ctx.currentTime);
+        } catch {
+          this.masterGain.gain.value = 1.0;
+        }
+      }
+      if (this.ctx && (this.ctx.state === "suspended" || this.ctx.state === "interrupted")) {
+        this.ctx.resume()
+          .then(() => {
+            if (this.enabled && this.bgmRunning && !this.pausedByLifecycle && !this.bgmTimer) {
+              this.scheduleNextBgmTick();
+            }
+          })
+          .catch(() => {});
+      } else if (this.bgmRunning && !this.bgmTimer) {
+        this.scheduleNextBgmTick();
+      }
+    }
+
     bindMobileUnlock() {
       if (typeof window === "undefined" || typeof document === "undefined") return;
       const unlockHandler = () => {
-        if (!this.enabled) return;
+        if (!this.enabled || this.pausedByLifecycle) return;
         this.unlock();
       };
       for (const ev of ["touchstart", "touchend", "pointerdown", "mousedown", "click"]) {
@@ -135,9 +192,38 @@ window.JingSiGame = window.JingSiGame || {};
       }
       if (typeof document.addEventListener === "function") {
         document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible" && this.enabled && this.ctx && this.ctx.state === "suspended") {
-            this.ctx.resume().catch(() => {});
+          if (document.hidden || document.visibilityState !== "visible") {
+            this.suspendForBackground(false);
+          } else {
+            this.resumeFromBackground();
           }
+        });
+        document.addEventListener("freeze", () => {
+          this.suspendForBackground(false);
+        });
+        document.addEventListener("resume", () => {
+          this.resumeFromBackground();
+        });
+      }
+      window.addEventListener("pagehide", (e) => {
+        this.suspendForBackground(!e.persisted);
+      });
+      window.addEventListener("pageshow", () => {
+        this.resumeFromBackground();
+      });
+      window.addEventListener("beforeunload", () => {
+        this.suspendForBackground(true);
+      });
+      window.addEventListener("unload", () => {
+        this.suspendForBackground(true);
+      });
+      const isTouch = "ontouchstart" in window || (typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0);
+      if (isTouch) {
+        window.addEventListener("blur", () => {
+          this.suspendForBackground(false);
+        });
+        window.addEventListener("focus", () => {
+          this.resumeFromBackground();
         });
       }
     }
@@ -153,7 +239,10 @@ window.JingSiGame = window.JingSiGame || {};
     }
 
     ensureContext() {
-      if (!this.enabled) return null;
+      if (!this.enabled || this.pausedByLifecycle) return null;
+      if (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) {
+        return null;
+      }
       this.configureAudioSession();
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -246,7 +335,7 @@ window.JingSiGame = window.JingSiGame || {};
         clearTimeout(this.bgmTimer);
         this.bgmTimer = null;
       }
-      if (!this.enabled || !this.bgmRunning) return;
+      if (!this.enabled || !this.bgmRunning || this.pausedByLifecycle) return;
 
       const ctx = this.ensureContext();
       const track = TRACKS[this.getActiveTrackKey()];
