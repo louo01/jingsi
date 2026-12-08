@@ -19,6 +19,9 @@ create index if not exists idx_jingsi_leaderboard_score
 
 alter table public.jingsi_leaderboard enable row level security;
 
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on table public.jingsi_leaderboard to anon, authenticated;
+
 drop policy if exists "Allow public read leaderboard" on public.jingsi_leaderboard;
 create policy "Allow public read leaderboard"
   on public.jingsi_leaderboard for select

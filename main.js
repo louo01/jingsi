@@ -233,10 +233,15 @@
       this.elTeleportModal = document.getElementById("teleport-modal");
       this.elWorldMapHover = document.getElementById("worldmap-hover-info");
       this.elWelcomeModal = document.getElementById("welcome-modal");
+      this.elPrevSessionBanner = document.getElementById("prev-session-banner");
+      this.elPrevSessionDetail = document.getElementById("prev-session-detail");
+      this.elLoginConflictBox = document.getElementById("login-conflict-box");
+      this.elLoginConflictText = document.getElementById("login-conflict-text");
       this.elPlayerNameInput = document.getElementById("player-name-input");
       if (this.elPlayerNameInput && this.state.playerName) {
         this.elPlayerNameInput.value = this.state.playerName;
       }
+      this.updatePrevSessionBanner();
 
       this.elLeaderboardModal = document.getElementById("leaderboard-modal");
       this.elLbModalTitle = document.getElementById("lb-modal-title");
@@ -330,8 +335,37 @@
         this.handleLoginStart();
       });
 
+      document.getElementById("btn-clear-prev-player")?.addEventListener("click", () => {
+        sound.playClick();
+        const prevName = this.state.playerName;
+        const typedNow = this.elPlayerNameInput ? this.elPlayerNameInput.value.trim() : "";
+        const preserveTypedName = typedNow && typedNow !== prevName ? typedNow : "";
+        this.clearLocalPlayerData();
+        if (this.elPlayerNameInput) {
+          this.elPlayerNameInput.value = preserveTypedName;
+          this.elPlayerNameInput.focus();
+        }
+        this.showToast("🧹 已清除上一位玩家的積分與進度！請輸入你的姓名開始全新冒險！");
+      });
+
+      document.getElementById("btn-conflict-fresh")?.addEventListener("click", () => {
+        sound.playClick();
+        const desiredName = this.elPlayerNameInput ? this.elPlayerNameInput.value.trim().slice(0, 20) : "";
+        this.clearLocalPlayerData();
+        if (this.elPlayerNameInput) this.elPlayerNameInput.value = desiredName;
+        this.completeLogin(desiredName);
+      });
+
+      document.getElementById("btn-conflict-keep")?.addEventListener("click", () => {
+        sound.playClick();
+        const desiredName = this.elPlayerNameInput ? this.elPlayerNameInput.value.trim().slice(0, 20) : "";
+        this.elLoginConflictBox?.classList.add("hidden");
+        this.completeLogin(desiredName);
+      });
+
       this.elPlayerNameInput?.addEventListener("input", () => {
         this.elPlayerNameInput.classList.remove("input-error");
+        this.elLoginConflictBox?.classList.add("hidden");
       });
 
       this.elPlayerNameInput?.addEventListener("keydown", (e) => {
@@ -438,6 +472,8 @@
       document.getElementById("btn-help").addEventListener("click", () => {
         sound.playClick();
         this.closeAllModals();
+        this.updatePrevSessionBanner();
+        this.elLoginConflictBox?.classList.add("hidden");
         this.elWelcomeModal.classList.remove("hidden");
       });
 
@@ -2061,6 +2097,85 @@
       return id;
     }
 
+    hasSavedProgress() {
+      return Boolean(
+        this.state.score > 0 ||
+          this.state.solvedQuestions.size > 0 ||
+          this.state.totalRecycled > 0 ||
+          this.state.practicedAphorisms.size > 0 ||
+          this.state.greetedNpcs.size > 0 ||
+          this.state.breathRewards > 0
+      );
+    }
+
+    updatePrevSessionBanner() {
+      if (!this.elPrevSessionBanner) return;
+      const hasPrev = this.hasSavedProgress() || Boolean(this.state.playerName);
+      this.elPrevSessionBanner.classList.toggle("hidden", !hasPrev);
+      if (hasPrev && this.elPrevSessionDetail) {
+        const who = this.state.playerName || "未命名玩家";
+        const solved = this.state.solvedQuestions.size;
+        this.elPrevSessionDetail.textContent = `👤 ${who} ｜ 🌟 ${this.state.score} 分 ｜ 📖 ${solved}/${APHORISMS.length} 句 ｜ ♻️ 回收 ${this.state.totalRecycled} 件`;
+      }
+    }
+
+    clearLocalPlayerData() {
+      const keysToClear = [
+        SOLVED_KEY,
+        SCORE_KEY,
+        RESOURCES_KEY,
+        RECYCLED_TOTAL_KEY,
+        ITEMS_KEY,
+        STREAK_KEY,
+        PRACTICED_KEY,
+        PRACTICED_REWARD_KEY,
+        GREETED_KEY,
+        BREATH_COUNT_KEY,
+        PLAYER_NAME_KEY
+      ];
+      for (const k of keysToClear) {
+        try {
+          localStorage.removeItem(k);
+        } catch {
+          // ignore
+        }
+      }
+
+      this.state.solvedQuestions = new Set();
+      this.state.resources = { bottle: 0, paper: 0, can: 0, battery: 0, plastic: 0 };
+      this.initDynamicResources();
+      this.state.totalRecycled = 0;
+      this.state.score = 0;
+      this.state.items = { eliminate: 1, hint: 1, double: 0 };
+      this.state.streak = 0;
+      this.state.practicedAphorisms = new Set();
+      this.state.practicedRewarded = new Set();
+      this.state.greetedNpcs = new Set();
+      this.state.breathRewards = 0;
+      this.state.playerName = "";
+      this.state.sessionId = this.createNewSessionId();
+      this.state.pendingAllClearLeaderboard = false;
+
+      this.teleportTo(ZONE_META.plaza.spawn.x, ZONE_META.plaza.spawn.y);
+      this.elLoginConflictBox?.classList.add("hidden");
+      this.updateProgressUI();
+      this.updatePrevSessionBanner();
+    }
+
+    completeLogin(cleanName) {
+      if (!cleanName) return;
+      sound.playClick();
+      this.savePlayerName(cleanName);
+      this.updateProgressUI();
+      this.updatePrevSessionBanner();
+      this.elLoginConflictBox?.classList.add("hidden");
+      sound.setSceneMusic(this.lastZone || "plaza");
+      sound.startBgm();
+      this.updateMusicLabel();
+      this.elWelcomeModal.classList.add("hidden");
+      this.showToast(`👋 歡迎「${cleanName}」展開靜思生活大冒險！`);
+    }
+
     handleLoginStart() {
       const rawName = this.elPlayerNameInput ? this.elPlayerNameInput.value : this.state.playerName;
       const cleanName = String(rawName || "").trim().slice(0, 20);
@@ -2074,14 +2189,16 @@
         return;
       }
 
-      sound.playClick();
-      this.savePlayerName(cleanName);
-      this.updateProgressUI();
-      sound.setSceneMusic(this.lastZone || "plaza");
-      sound.startBgm();
-      this.updateMusicLabel();
-      this.elWelcomeModal.classList.add("hidden");
-      this.showToast(`👋 歡迎「${cleanName}」展開靜思生活大冒險！`);
+      if (this.state.playerName && cleanName !== this.state.playerName && this.hasSavedProgress()) {
+        sound.playDiscover();
+        if (this.elLoginConflictText) {
+          this.elLoginConflictText.textContent = `⚠️ 平板目前留有「${this.state.playerName}」的紀錄（${this.state.score} 分・${this.state.solvedQuestions.size}/${APHORISMS.length} 句）。要清除舊紀錄再以「${cleanName}」重新開始嗎？`;
+        }
+        this.elLoginConflictBox?.classList.remove("hidden");
+        return;
+      }
+
+      this.completeLogin(cleanName);
     }
 
     getLeaderboardPayload() {
@@ -2233,46 +2350,9 @@
 
     async resetForNewPlayer() {
       await this.submitCurrentScoreToLeaderboard();
-
-      const keysToClear = [
-        SOLVED_KEY,
-        SCORE_KEY,
-        RESOURCES_KEY,
-        RECYCLED_TOTAL_KEY,
-        ITEMS_KEY,
-        STREAK_KEY,
-        PRACTICED_KEY,
-        PRACTICED_REWARD_KEY,
-        GREETED_KEY,
-        BREATH_COUNT_KEY,
-        PLAYER_NAME_KEY
-      ];
-      for (const k of keysToClear) {
-        try {
-          localStorage.removeItem(k);
-        } catch {
-          // ignore
-        }
-      }
-
-      this.state.solvedQuestions = new Set();
-      this.state.resources = { bottle: 0, paper: 0, can: 0, battery: 0, plastic: 0 };
-      this.initDynamicResources();
-      this.state.totalRecycled = 0;
-      this.state.score = 0;
-      this.state.items = { eliminate: 1, hint: 1, double: 0 };
-      this.state.streak = 0;
-      this.state.practicedAphorisms = new Set();
-      this.state.practicedRewarded = new Set();
-      this.state.greetedNpcs = new Set();
-      this.state.breathRewards = 0;
-      this.state.playerName = "";
-      this.state.sessionId = this.createNewSessionId();
-      this.state.pendingAllClearLeaderboard = false;
+      this.clearLocalPlayerData();
 
       if (this.elPlayerNameInput) this.elPlayerNameInput.value = "";
-      this.teleportTo(ZONE_META.plaza.spawn.x, ZONE_META.plaza.spawn.y);
-      this.updateProgressUI();
       this.closeAllModals();
       this.elWelcomeModal.classList.remove("hidden");
       this.elPlayerNameInput?.focus();

@@ -1809,6 +1809,71 @@ kbd {
   color: var(--ac-text-soft);
 }
 
+.prev-session-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  text-align: left;
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border: 2.5px solid #fb923c;
+  border-radius: 16px;
+  padding: 10px 13px;
+}
+
+.prev-session-banner.hidden {
+  display: none;
+}
+
+.prev-session-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prev-session-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #9a3412;
+}
+
+.prev-session-detail {
+  font-size: 12px;
+  font-weight: 800;
+  color: #7c2d12;
+}
+
+.login-conflict-box {
+  background: #fef2f2;
+  border: 2.5px solid #f87171;
+  border-radius: 16px;
+  padding: 11px 14px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-conflict-box.hidden {
+  display: none;
+}
+
+.login-conflict-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #991b1b;
+  line-height: 1.45;
+}
+
+.login-conflict-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .login-name-box {
   display: flex;
   flex-direction: column;

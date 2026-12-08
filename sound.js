@@ -9,35 +9,8 @@ window.JingSiGame = window.JingSiGame || {};
     C6: 1046.50
   };
 
-  // 全場景與答題模式皆採用舒緩、溫暖、不急促的 32 拍柔美編曲（柔和正弦波主旋律 + 暖和弦 + 柔貝斯）
+  // 全場景分為「學校、家裡、戶外」三大區柔和背景音樂（32 拍舒緩多聲部編曲）
   const TRACKS = {
-    plaza: {
-      name: "微笑廣場柔和晨曲",
-      stepMs: 275,
-      leadWave: "sine",
-      leadVol: 0.03,
-      shaker: false,
-      woodblock: false,
-      // Fmaj7 - G6 - Em7 - Am7
-      melody: [
-        N.A4, 0, N.C5, 0, N.E5, 0, N.D5, 0,
-        N.B4, 0, N.D5, 0, N.G5, 0, N.E5, 0,
-        N.E5, 0, N.D5, N.C5, N.B4, 0, N.D5, 0,
-        N.C5, 0, N.A4, 0, N.C5, 0, 0, 0
-      ],
-      bass: [
-        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
-        N.G3, 0, 0, 0, N.D4, 0, 0, 0,
-        N.E3, 0, 0, 0, N.B3, 0, 0, 0,
-        N.A3, 0, 0, 0, N.E3, 0, 0, 0
-      ],
-      chords: {
-        0: [N.F4, N.A4, N.E5],
-        8: [N.G4, N.B4, N.D5],
-        16: [N.E4, N.G4, N.D5],
-        24: [N.A4, N.C5, N.E5]
-      }
-    },
     school: {
       name: "校園書香慢步曲",
       stepMs: 265,
@@ -63,32 +36,6 @@ window.JingSiGame = window.JingSiGame || {};
         8: [N.D4, N.G4, N.B4],
         16: [N.C4, N.E4, N.A4],
         24: [N.F4, N.A4, N.E5]
-      }
-    },
-    playground: {
-      name: "操場微風散步曲",
-      stepMs: 260,
-      leadWave: "sine",
-      leadVol: 0.03,
-      shaker: false,
-      woodblock: false,
-      melody: [
-        N.G4, 0, N.C5, 0, N.E5, 0, N.D5, 0,
-        N.C5, 0, N.A4, 0, N.G4, 0, 0, 0,
-        N.A4, 0, N.C5, 0, N.D5, 0, N.E5, 0,
-        N.D5, 0, N.B4, 0, N.C5, 0, 0, 0
-      ],
-      bass: [
-        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
-        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
-        N.A3, 0, 0, 0, N.E3, 0, 0, 0,
-        N.G3, 0, 0, 0, N.C3, 0, 0, 0
-      ],
-      chords: {
-        0: [N.C4, N.E4, N.G4],
-        8: [N.F4, N.A4, N.C5],
-        16: [N.A4, N.C5, N.E5],
-        24: [N.G4, N.B4, N.D5]
       }
     },
     home: {
@@ -118,8 +65,8 @@ window.JingSiGame = window.JingSiGame || {};
         24: [N.D4, N.Fs4, N.C5]
       }
     },
-    park: {
-      name: "自然公園田園輕笛",
+    outdoor: {
+      name: "戶外微風田園曲",
       stepMs: 280,
       leadWave: "sine",
       leadVol: 0.03,
@@ -144,85 +91,18 @@ window.JingSiGame = window.JingSiGame || {};
         16: [N.G4, N.B4, N.D5],
         24: [N.A4, N.D5, N.E5]
       }
-    },
-    shop: {
-      name: "微笑小舖悠閒午後曲",
-      stepMs: 270,
-      leadWave: "sine",
-      leadVol: 0.029,
-      shaker: false,
-      woodblock: false,
-      melody: [
-        N.A4, 0, N.C5, 0, N.F5, 0, N.E5, 0,
-        N.D5, 0, N.Bb4, 0, N.D5, 0, 0, 0,
-        N.C5, 0, N.E5, 0, N.G5, 0, N.E5, 0,
-        N.C5, 0, N.A4, 0, N.F4, 0, 0, 0
-      ],
-      bass: [
-        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
-        N.Bb3, 0, 0, 0, N.F3, 0, 0, 0,
-        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
-        N.F3, 0, 0, 0, N.C4, 0, 0, 0
-      ],
-      chords: {
-        0: [N.F4, N.A4, N.E5],
-        8: [N.Bb4, N.D5, N.F5],
-        16: [N.C4, N.E4, N.Bb4],
-        24: [N.F4, N.A4, N.C5]
-      }
-    },
-    mind: {
-      name: "靜思蓮花平靜冥想曲",
-      stepMs: 325,
-      leadWave: "sine",
-      leadVol: 0.03,
-      shaker: false,
-      woodblock: false,
-      melody: [
-        N.E5, 0, N.G5, 0, N.C5, 0, N.D5, 0,
-        N.E5, 0, 0, N.B4, N.C5, 0, 0, 0,
-        N.A4, 0, N.C5, 0, N.E5, 0, N.G5, 0,
-        N.D5, 0, N.E5, 0, N.C5, 0, 0, 0
-      ],
-      bass: [
-        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
-        N.A3, 0, 0, 0, N.E3, 0, 0, 0,
-        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
-        N.G3, 0, 0, 0, N.C3, 0, 0, 0
-      ],
-      chords: {
-        0: [N.C4, N.E4, N.B4],
-        8: [N.A3, N.C4, N.E4, N.B4],
-        16: [N.F4, N.A4, N.C5],
-        24: [N.G4, N.C5, N.D5]
-      }
-    },
-    quiz: {
-      name: "靜思暖心思考曲",
-      stepMs: 285,
-      leadWave: "sine",
-      leadVol: 0.03,
-      shaker: false,
-      woodblock: false,
-      melody: [
-        N.C5, 0, N.A4, N.C5, N.E5, 0, 0, N.D5,
-        N.B4, 0, N.G4, N.B4, N.D5, 0, 0, 0,
-        N.E5, 0, N.D5, N.C5, N.B4, 0, N.A4, 0,
-        N.C5, 0, N.D5, N.E5, N.C5, 0, 0, 0
-      ],
-      bass: [
-        N.F3, 0, 0, 0, N.C4, 0, 0, 0,
-        N.G3, 0, 0, 0, N.D4, 0, 0, 0,
-        N.E3, 0, 0, 0, N.B3, 0, 0, 0,
-        N.A3, 0, 0, 0, N.G3, 0, 0, 0
-      ],
-      chords: {
-        0: [N.F4, N.A4, N.E5],
-        8: [N.G4, N.B4, N.D5],
-        16: [N.E4, N.G4, N.D5],
-        24: [N.A4, N.C5, N.E5]
-      }
     }
+  };
+
+  const ZONE_TO_BGM = {
+    school: "school",
+    playground: "school",
+    home: "home",
+    plaza: "outdoor",
+    park: "outdoor",
+    shop: "outdoor",
+    mind: "outdoor",
+    outdoor: "outdoor"
   };
 
   /**
@@ -237,7 +117,7 @@ window.JingSiGame = window.JingSiGame || {};
       this.lastStepAt = 0;
       this.bgmTimer = null;
       this.bgmStep = 0;
-      this.sceneZone = "plaza";
+      this.sceneZone = "outdoor";
       this.quizMode = false;
     }
 
@@ -264,8 +144,7 @@ window.JingSiGame = window.JingSiGame || {};
     }
 
     getActiveTrackKey() {
-      if (this.quizMode) return "quiz";
-      return TRACKS[this.sceneZone] ? this.sceneZone : "plaza";
+      return TRACKS[this.sceneZone] ? this.sceneZone : "outdoor";
     }
 
     getCurrentTrackName() {
@@ -342,23 +221,17 @@ window.JingSiGame = window.JingSiGame || {};
     }
 
     setSceneMusic(zone) {
-      const normalized = TRACKS[zone] ? zone : "plaza";
+      const normalized = ZONE_TO_BGM[zone] || "outdoor";
       if (this.sceneZone === normalized) return;
       this.sceneZone = normalized;
-      if (this.enabled && this.bgmRunning && !this.quizMode) {
+      if (this.enabled && this.bgmRunning) {
         this.bgmStep = 0;
         this.scheduleNextBgmTick();
       }
     }
 
     setQuizMusic(active) {
-      const next = Boolean(active);
-      if (this.quizMode === next) return;
-      this.quizMode = next;
-      if (this.enabled && this.bgmRunning) {
-        this.bgmStep = 0;
-        this.scheduleNextBgmTick();
-      }
+      this.quizMode = Boolean(active);
     }
 
     stopBgm() {
