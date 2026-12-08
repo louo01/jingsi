@@ -1690,7 +1690,7 @@
             : `🎯 挑戰情境題 (${stats.solved}/${stats.total})`;
           this.elBtnNpcChallenge.classList.remove("hidden");
         } else if (npc.stationId) {
-          this.elBtnNpcChallenge.textContent = stats.allDone ? "✅ 已完成（再次複習）" : "🎯 挑戰這句靜思語";
+          this.elBtnNpcChallenge.textContent = stats.allDone ? "✅ 已完成（再次複習）" : "🎯 我要挑戰靜思語";
           this.elBtnNpcChallenge.classList.remove("hidden");
         } else {
           this.elBtnNpcChallenge.classList.add("hidden");
