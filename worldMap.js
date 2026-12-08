@@ -332,6 +332,83 @@ window.JingSiGame = window.JingSiGame || {};
     return { x, y };
   }
 
+  function findRandomWalkablePoint(avoidPoints = [], minPlayerDist = 280, playerPos = null) {
+    const stationsList = window.JingSiGame.SCENARIO_STATIONS || [];
+    const npcsList = window.JingSiGame.NPCS || [];
+
+    const isClearPoint = (x, y) => {
+      for (const r of SOLID_RECTS) {
+        if (x >= r.x - 28 && x <= r.x + r.w + 28 && y >= r.y - 28 && y <= r.y + r.h + 28) {
+          return false;
+        }
+      }
+      if (Math.hypot((x - 2470) / 132, (y - 1710) / 102) < 1) {
+        return false;
+      }
+      for (const t of TREES) {
+        if (Math.hypot(x - t.x, y - t.y) < 44) return false;
+      }
+      for (const npc of npcsList) {
+        if (Math.hypot(x - npc.x, y - npc.y) < 68) return false;
+      }
+      for (const st of stationsList) {
+        if (Math.hypot(x - st.x, y - st.y) < (st.radius || 75) + 18) return false;
+      }
+      if (RECYCLE_STATION && Math.hypot(x - RECYCLE_STATION.x, y - RECYCLE_STATION.y) < 115) {
+        return false;
+      }
+      if (playerPos && Math.hypot(x - playerPos.x, y - playerPos.y) < minPlayerDist) {
+        return false;
+      }
+      for (const pt of avoidPoints) {
+        if (Math.hypot(x - pt.x, y - pt.y) < 185) return false;
+      }
+      return true;
+    };
+
+    const zoneAreas = [
+      SCHOOL_BOUNDS,
+      PLAYGROUND_BOUNDS,
+      HOME_BOUNDS,
+      PARK_BOUNDS,
+      SHOP_BOUNDS
+    ];
+
+    for (let attempt = 0; attempt < 80; attempt++) {
+      let rx;
+      let ry;
+      const roll = Math.random();
+      if (roll < 0.42 && ROAD_SEGMENTS.length > 0) {
+        const seg = ROAD_SEGMENTS[Math.floor(Math.random() * ROAD_SEGMENTS.length)];
+        const t = Math.random();
+        const spread = (seg.width || 80) * 0.65;
+        rx = seg.x1 + (seg.x2 - seg.x1) * t + (Math.random() - 0.5) * spread;
+        ry = seg.y1 + (seg.y2 - seg.y1) * t + (Math.random() - 0.5) * spread;
+      } else if (roll < 0.78) {
+        const b = zoneAreas[Math.floor(Math.random() * zoneAreas.length)];
+        rx = b.x + 42 + Math.random() * Math.max(40, b.w - 84);
+        ry = b.y + 42 + Math.random() * Math.max(40, b.h - 84);
+      } else {
+        rx = 120 + Math.random() * (WORLD_WIDTH - 240);
+        ry = 120 + Math.random() * (WORLD_HEIGHT - 240);
+      }
+
+      const resolved = resolveMovement(rx, ry, 24);
+      const x = Math.round(resolved.x);
+      const y = Math.round(resolved.y);
+      if (isClearPoint(x, y)) {
+        return { x, y };
+      }
+    }
+
+    const fallback = RECYCLE_SPAWN_ZONES.filter(
+      (z) => (!playerPos || Math.hypot(z.x - playerPos.x, z.y - playerPos.y) >= minPlayerDist)
+    );
+    const pool = fallback.length > 0 ? fallback : RECYCLE_SPAWN_ZONES;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    return { x: pick.x, y: pick.y };
+  }
+
   Object.assign(window.JingSiGame, {
     WORLD_WIDTH,
     WORLD_HEIGHT,
@@ -352,6 +429,7 @@ window.JingSiGame = window.JingSiGame || {};
     FLOWERS,
     isInsideRect,
     getZoneAt,
-    resolveMovement
+    resolveMovement,
+    findRandomWalkablePoint
   });
 })();

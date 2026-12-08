@@ -17,10 +17,10 @@
     RECYCLE_RESOURCE_META,
     EXCHANGE_RECIPES,
     RECYCLE_STATION,
-    RECYCLE_SPAWN_ZONES,
     ROAD_SEGMENTS,
     getZoneAt,
     resolveMovement,
+    findRandomWalkablePoint,
     getNpcQuizStats,
     World3DRenderer,
     SupabaseLeaderboard
@@ -40,9 +40,12 @@
   const SESSION_ID_KEY = "jingsi_session_id_v1";
 
   const RESOURCE_TYPES = ["bottle", "paper", "can", "battery", "plastic"];
-  const MAX_ACTIVE_RECYCLE_ITEMS = 12;
+  const MAX_ACTIVE_RECYCLE_ITEMS = 8; // 較原本 12 個減少三分之一
   const SPAWN_DELAY_MIN_MS = 10000;
   const SPAWN_DELAY_MAX_MS = 32000;
+  const RESOURCE_SPAWN_CHANCE = 2 / 3; // 出現機率減少三分之一（每次排程 2/3 機率出現）
+  const RESOURCE_RELOCATE_MIN_MS = 75000;
+  const RESOURCE_RELOCATE_MAX_MS = 135000;
 
   const ITEM_META = {
     eliminate: { name: "✂️ 刪除法錦囊", desc: "刪去 2 個錯誤選項" },
@@ -1409,17 +1412,11 @@
 
     initDynamicResources() {
       this.state.activeResources = [];
-      const zones = this.shuffleArray(RECYCLE_SPAWN_ZONES || []);
-      // 確保至少 2 個隨機點位在中央廣場周邊可視範圍，其餘隨機散布全鎮
-      const plazaIds = new Set(["sp-1", "sp-2", "sp-3"]);
-      const plazaZones = this.shuffleArray(zones.filter((z) => plazaIds.has(z.id))).slice(0, 2);
-      const otherZones = zones.filter((z) => !plazaZones.some((p) => p.id === z.id));
-      const picked = [...plazaZones, ...otherZones].slice(0, MAX_ACTIVE_RECYCLE_ITEMS);
-
-      picked.forEach((zone, idx) => {
-        const type = RESOURCE_TYPES[idx % RESOURCE_TYPES.length];
-        this.spawnAtZone(zone, type, false);
-      });
+      const spawnCenter = ZONE_META.plaza.spawn;
+      for (let i = 0; i < MAX_ACTIVE_RECYCLE_ITEMS; i++) {
+        const type = RESOURCE_TYPES[i % RESOURCE_TYPES.length];
+        this.spawnRandomResource(type, 130, spawnCenter);
+      }
       this.scheduleNextResourceSpawn();
     }
 
@@ -1440,43 +1437,52 @@
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
-    spawnAtZone(zone, forcedType = null, withJitter = true) {
-      let x = zone.x;
-      let y = zone.y;
-      if (withJitter) {
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 8 + Math.random() * 18;
-        const pt = resolveMovement(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist, 18);
-        x = Math.round(pt.x);
-        y = Math.round(pt.y);
-      }
+    getZoneSpotName(x, y) {
+      const zKey = getZoneAt(x, y);
+      const meta = ZONE_META[zKey] || ZONE_META.plaza;
+      return meta.name;
+    }
+
+    spawnRandomResource(forcedType = null, minPlayerDist = 280, playerPos = null) {
+      const refPlayer = playerPos || this.state.player;
+      const pt = findRandomWalkablePoint(this.state.activeResources, minPlayerDist, refPlayer);
       const type = forcedType || this.pickRandomResourceType();
+      const now = Date.now();
+      const ttl = RESOURCE_RELOCATE_MIN_MS + Math.random() * (RESOURCE_RELOCATE_MAX_MS - RESOURCE_RELOCATE_MIN_MS);
       this.state.activeResources.push({
         id: `dyn-rec-${this.resourceSeq++}`,
-        zoneId: zone.id,
-        x,
-        y,
+        x: pt.x,
+        y: pt.y,
         type,
-        spotName: zone.spotName,
-        points: 20
+        spotName: this.getZoneSpotName(pt.x, pt.y),
+        points: 20,
+        expiresAt: now + ttl
       });
     }
 
     maybeSpawnDynamicResource() {
-      if (this.state.activeResources.length >= MAX_ACTIVE_RECYCLE_ITEMS) return;
-      if (Date.now() < this.nextResourceSpawnAt) return;
-
-      const occupied = new Set(this.state.activeResources.map((r) => r.zoneId));
-      const { x: px, y: py } = this.state.player;
-      let candidates = (RECYCLE_SPAWN_ZONES || []).filter(
-        (z) => !occupied.has(z.id) && Math.hypot(z.x - px, z.y - py) >= 260
-      );
-      if (candidates.length === 0) {
-        candidates = (RECYCLE_SPAWN_ZONES || []).filter((z) => !occupied.has(z.id));
+      const now = Date.now();
+      // 長時間未被撿取的回收物會自動變換地點，避免一直在同一位置停留
+      const beforeLen = this.state.activeResources.length;
+      if (beforeLen > 0) {
+        let relocated = false;
+        this.state.activeResources = this.state.activeResources.filter((r) => {
+          if (!relocated && r.expiresAt && now >= r.expiresAt && Math.hypot(r.x - this.state.player.x, r.y - this.state.player.y) >= 220) {
+            relocated = true;
+            return false;
+          }
+          return true;
+        });
+        if (relocated && Math.random() < RESOURCE_SPAWN_CHANCE) {
+          this.spawnRandomResource(null, 280, this.state.player);
+        }
       }
-      if (candidates.length > 0) {
-        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-        this.spawnAtZone(chosen, null, true);
+
+      if (this.state.activeResources.length >= MAX_ACTIVE_RECYCLE_ITEMS) return;
+      if (now < this.nextResourceSpawnAt) return;
+
+      if (Math.random() < RESOURCE_SPAWN_CHANCE) {
+        this.spawnRandomResource(null, 280, this.state.player);
       }
       this.scheduleNextResourceSpawn();
     }
