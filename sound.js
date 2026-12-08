@@ -96,7 +96,7 @@ window.JingSiGame = window.JingSiGame || {};
 
   const ZONE_TO_BGM = {
     school: "school",
-    playground: "school",
+    playground: "outdoor",
     home: "home",
     plaza: "outdoor",
     park: "outdoor",
