@@ -3,94 +3,362 @@ window.JingSiGame = window.JingSiGame || {};
 (() => {
   // 音高對照表 (Hz)
   const N = {
-    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08, B3: 246.94,
-    C4: 261.63, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Ab4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.00, B5: 987.77,
-    C6: 1046.50
+    G2: 98.00, A2: 110.00, B2: 123.47,
+    C3: 130.81, Cs3: 138.59, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, Ab3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
+    C4: 261.63, Cs4: 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Ab4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
+    C5: 523.25, Cs5: 554.37, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, Ab5: 830.61, A5: 880.00, Bb5: 932.33, B5: 987.77,
+    C6: 1046.50, D6: 1174.66
   };
 
-  // 全場景分為「學校、家裡、戶外」三大區柔和背景音樂（32 拍舒緩多聲部編曲）
+  /**
+   * 將完整歌曲段落（Intro / A1 / A2 / B1 / B2 / Bridge / Reprise / Outro）展開為連續步進樂譜
+   * 每小節 8 拍（八分音符），8 個段落共 256 拍（約 68～76 秒完整一首歌再自然循環）
+   */
+  function buildSong(sections) {
+    const melody = [];
+    const bass = [];
+    const chords = {};
+    const arp = [];
+    const styles = [];
+
+    const arpPatterns = {
+      intro: { steps: [0, 2, 4, 6], order: [0, 1, 2, 1], vol: 0.012, dur: 1.8 },
+      verse: { steps: [1, 3, 5, 7], order: [0, 1, 2, 1], vol: 0.013, dur: 1.7 },
+      chorus: { steps: [0, 1, 2, 3, 4, 5, 6, 7], order: [0, 1, 2, 1, 2, 1, 0, 1], vol: 0.015, dur: 1.55 },
+      bridge: { steps: [0, 3, 6], order: [0, 2, 1], vol: 0.011, dur: 2.1 },
+      reprise: { steps: [0, 2, 4, 6], order: [0, 1, 2, 1], vol: 0.014, dur: 1.85 },
+      outro: { steps: [0, 4], order: [0, 2], vol: 0.010, dur: 2.6 }
+    };
+
+    let cursor = 0;
+    for (const sec of sections) {
+      const style = sec.style || "verse";
+      const pat = arpPatterns[style] || arpPatterns.verse;
+
+      for (const bar of sec.bars) {
+        const isSplitChord = Array.isArray(bar.c[0]);
+        const c1 = isSplitChord ? bar.c[0] : bar.c;
+        const c2 = isSplitChord ? bar.c[1] : bar.c;
+
+        chords[cursor] = { notes: c1, durSteps: isSplitChord ? 3.8 : 7.4 };
+        if (isSplitChord) {
+          chords[cursor + 4] = { notes: c2, durSteps: 3.8 };
+        }
+
+        for (let i = 0; i < 8; i++) {
+          melody.push(bar.m[i] || 0);
+          bass.push(bar.b[i] || 0);
+          styles.push(style);
+
+          const activeChord = i < 4 ? c1 : c2;
+          const pIdx = pat.steps.indexOf(i);
+          if (pIdx !== -1 && activeChord && activeChord.length) {
+            const noteIdx = pat.order[pIdx % pat.order.length] % activeChord.length;
+            arp.push({
+              freq: activeChord[noteIdx],
+              vol: pat.vol,
+              durSteps: pat.dur
+            });
+          } else {
+            arp.push(null);
+          }
+        }
+        cursor += 8;
+      }
+    }
+
+    // 自動計算每個主旋律音符與貝斯音符的自然延音長度（遇下一個音符或最多 4.5 拍收尾）
+    const computeDurations = (arr, maxHold) => {
+      const len = arr.length;
+      const durs = new Array(len).fill(0);
+      for (let i = 0; i < len; i++) {
+        if (!arr[i]) continue;
+        let hold = 1;
+        while (hold < maxHold && arr[(i + hold) % len] === 0) {
+          hold++;
+        }
+        durs[i] = Math.max(1.25, hold * 0.94);
+      }
+      return durs;
+    };
+
+    return {
+      length: melody.length,
+      melody,
+      melodyDur: computeDurations(melody, 4.5),
+      bass,
+      bassDur: computeDurations(bass, 4),
+      chords,
+      arp,
+      styles
+    };
+  }
+
+  // 全場景分為「學校、家裡、戶外」三大區完整樂曲（保留原曲調與風格，編織為前奏→主歌→副歌→橋段→再現→尾奏）
   const TRACKS = {
     school: {
       name: "校園書香慢步曲",
       stepMs: 265,
-      leadWave: "sine",
-      leadVol: 0.068,
-      shaker: false,
-      woodblock: false,
-      // Cmaj7 - G/B - Am7 - Fmaj7
-      melody: [
-        N.E5, 0, N.D5, 0, N.C5, 0, N.G4, 0,
-        N.B4, 0, N.D5, 0, N.G5, 0, 0, 0,
-        N.E5, 0, N.C5, 0, N.A4, 0, N.C5, 0,
-        N.D5, 0, N.C5, N.B4, N.C5, 0, 0, 0
-      ],
-      bass: [
-        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
-        N.B3, 0, 0, 0, N.G3, 0, 0, 0,
-        N.A3, 0, 0, 0, N.E3, 0, 0, 0,
-        N.F3, 0, 0, 0, N.G3, 0, 0, 0
-      ],
-      chords: {
-        0: [N.C4, N.E4, N.B4],
-        8: [N.D4, N.G4, N.B4],
-        16: [N.C4, N.E4, N.A4],
-        24: [N.F4, N.A4, N.E5]
-      }
+      timbre: "school",
+      leadVol: 0.064,
+      ...buildSong([
+        // 1. Intro：晨光灑落圖書館的輕柔序曲
+        {
+          style: "intro",
+          bars: [
+            { m: [0, 0, N.E5, 0, N.G5, 0, 0, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [0, 0, N.D5, 0, N.G5, 0, 0, 0], b: [N.B2, 0, 0, 0, N.G3, 0, 0, 0], c: [N.D4, N.G4, N.B4] },
+            { m: [0, 0, N.C5, 0, N.E5, 0, 0, 0], b: [N.A2, 0, 0, 0, N.E3, 0, 0, 0], c: [N.C4, N.E4, N.A4] },
+            { m: [N.D5, 0, N.C5, 0, N.B4, 0, 0, 0], b: [N.F3, 0, 0, 0, N.G3, 0, 0, 0], c: [[N.F4, N.A4, N.E5], [N.D4, N.G4, N.B4]] }
+          ]
+        },
+        // 2. A1：原版經典主歌（保留熟悉旋律）
+        {
+          style: "verse",
+          bars: [
+            { m: [N.E5, 0, N.D5, 0, N.C5, 0, N.G4, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.B4, 0, N.D5, 0, N.G5, 0, 0, 0], b: [N.B3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.D4, N.G4, N.B4] },
+            { m: [N.E5, 0, N.C5, 0, N.A4, 0, N.C5, 0], b: [N.A3, 0, 0, 0, N.E3, 0, 0, 0], c: [N.C4, N.E4, N.A4] },
+            { m: [N.D5, 0, N.C5, N.B4, N.C5, 0, 0, 0], b: [N.F3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.F4, N.A4, N.E5] }
+          ]
+        },
+        // 3. A2：主歌承接與呼應樂句
+        {
+          style: "verse",
+          bars: [
+            { m: [N.E5, 0, N.D5, 0, N.C5, 0, N.E5, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.G5, 0, N.E5, 0, N.D5, 0, 0, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.D5] },
+            { m: [N.C5, 0, N.D5, 0, N.E5, 0, N.F5, 0], b: [N.A3, 0, 0, 0, N.F3, 0, 0, 0], c: [[N.C4, N.E4, N.A4], [N.F4, N.A4, N.C5]] },
+            { m: [N.E5, 0, N.C5, 0, N.D5, 0, 0, 0], b: [N.D3, 0, 0, 0, N.G3, 0, 0, 0], c: [[N.D4, N.F4, N.C5], [N.D4, N.G4, N.B4]] }
+          ]
+        },
+        // 4. B1：溫柔開闊副歌
+        {
+          style: "chorus",
+          bars: [
+            { m: [N.A5, 0, N.G5, 0, N.E5, 0, N.F5, 0], b: [N.F3, 0, 0, 0, N.C4, 0, 0, 0], c: [N.F4, N.A4, N.E5] },
+            { m: [N.G5, 0, N.D5, 0, N.B4, 0, N.D5, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.D4, N.G4, N.B4] },
+            { m: [N.E5, 0, N.G5, 0, N.A5, 0, N.G5, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.B4] },
+            { m: [N.E5, 0, N.C5, 0, N.A4, 0, 0, 0], b: [N.A3, 0, 0, 0, N.E3, 0, 0, 0], c: [N.C4, N.E4, N.A4] }
+          ]
+        },
+        // 5. B2：副歌延續與暖意收束
+        {
+          style: "chorus",
+          bars: [
+            { m: [N.F5, 0, N.E5, 0, N.D5, 0, N.C5, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.F4, N.C5] },
+            { m: [N.B4, 0, N.D5, 0, N.G5, 0, N.F5, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.D4, N.G4, N.B4] },
+            { m: [N.E5, 0, N.D5, 0, N.C5, 0, N.A4, 0], b: [N.E3, 0, 0, 0, N.A3, 0, 0, 0], c: [[N.E4, N.G4, N.B4], [N.C4, N.E4, N.A4]] },
+            { m: [N.D5, 0, N.E5, 0, N.C5, 0, 0, 0], b: [N.F3, 0, N.G3, 0, N.C3, 0, 0, 0], c: [[N.F4, N.A4, N.C5], [N.C4, N.E4, N.G4]] }
+          ]
+        },
+        // 6. C：書桌前靜思橋段
+        {
+          style: "bridge",
+          bars: [
+            { m: [N.A4, 0, N.C5, 0, N.E5, 0, 0, 0], b: [N.A3, 0, 0, 0, N.E3, 0, 0, 0], c: [N.C4, N.E4, N.A4] },
+            { m: [N.B4, 0, N.D5, 0, N.E5, 0, 0, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.B4] },
+            { m: [N.F5, 0, N.E5, 0, N.C5, 0, N.A4, 0], b: [N.F3, 0, 0, 0, N.C4, 0, 0, 0], c: [N.F4, N.A4, N.E5] },
+            { m: [N.B4, 0, N.C5, 0, N.D5, 0, 0, 0], b: [N.D3, 0, 0, 0, N.G3, 0, 0, 0], c: [[N.D4, N.F4, N.A4], [N.D4, N.G4, N.B4]] }
+          ]
+        },
+        // 7. A3：主題親切再現
+        {
+          style: "reprise",
+          bars: [
+            { m: [N.E5, 0, N.D5, 0, N.C5, 0, N.G4, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.B4, 0, N.D5, 0, N.G5, 0, 0, 0], b: [N.B3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.D4, N.G4, N.B4] },
+            { m: [N.E5, 0, N.C5, 0, N.A4, 0, N.C5, 0], b: [N.A3, 0, 0, 0, N.E3, 0, 0, 0], c: [N.C4, N.E4, N.A4] },
+            { m: [N.D5, 0, N.E5, 0, N.C5, 0, 0, 0], b: [N.F3, 0, N.G3, 0, N.C3, 0, 0, 0], c: [[N.F4, N.A4, N.E5], [N.C4, N.E4, N.G4]] }
+          ]
+        },
+        // 8. Outro：餘韻與銜接回前奏
+        {
+          style: "outro",
+          bars: [
+            { m: [N.A4, 0, N.C5, 0, N.F5, 0, 0, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.F4, N.C5] },
+            { m: [N.E5, 0, N.D5, 0, N.B4, 0, 0, 0], b: [N.G3, 0, 0, 0, N.D3, 0, 0, 0], c: [N.D4, N.G4, N.B4] },
+            { m: [N.C5, 0, 0, 0, N.G4, 0, 0, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [0, 0, N.E5, 0, N.D5, 0, 0, 0], b: [N.F3, 0, 0, 0, N.G3, 0, 0, 0], c: [[N.F4, N.A4, N.C5], [N.D4, N.G4, N.B4]] }
+          ]
+        }
+      ])
     },
     home: {
       name: "溫暖居家八音盒",
       stepMs: 295,
-      leadWave: "sine",
-      leadVol: 0.072,
-      shaker: false,
-      woodblock: false,
-      // Gmaj7 - Em7 - Cmaj7 - D7
-      melody: [
-        N.B4, 0, N.D5, 0, N.G5, 0, N.Fs5, 0,
-        N.E5, 0, N.B4, 0, N.D5, 0, 0, 0,
-        N.C5, 0, N.E5, 0, N.G5, 0, N.E5, 0,
-        N.D5, 0, N.A4, 0, N.G4, 0, 0, 0
-      ],
-      bass: [
-        N.G3, 0, 0, 0, N.D4, 0, 0, 0,
-        N.E3, 0, 0, 0, N.B3, 0, 0, 0,
-        N.C3, 0, 0, 0, N.G3, 0, 0, 0,
-        N.D3, 0, 0, 0, N.G3, 0, 0, 0
-      ],
-      chords: {
-        0: [N.G4, N.B4, N.Fs5],
-        8: [N.E4, N.G4, N.D5],
-        16: [N.C4, N.E4, N.B4],
-        24: [N.D4, N.Fs4, N.C5]
-      }
+      timbre: "home",
+      leadVol: 0.066,
+      ...buildSong([
+        // 1. Intro：八音盒輕緩旋開的序曲
+        {
+          style: "intro",
+          bars: [
+            { m: [0, 0, N.G4, 0, N.B4, 0, N.D5, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.Fs5] },
+            { m: [N.E5, 0, 0, 0, N.B4, 0, 0, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.D5] },
+            { m: [N.C5, 0, N.E5, 0, N.G5, 0, 0, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.Fs5, 0, N.D5, 0, N.A4, 0, 0, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.C5] }
+          ]
+        },
+        // 2. A1：原版溫馨八音盒主歌
+        {
+          style: "verse",
+          bars: [
+            { m: [N.B4, 0, N.D5, 0, N.G5, 0, N.Fs5, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.Fs5] },
+            { m: [N.E5, 0, N.B4, 0, N.D5, 0, 0, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.D5] },
+            { m: [N.C5, 0, N.E5, 0, N.G5, 0, N.E5, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.D5, 0, N.A4, 0, N.G4, 0, 0, 0], b: [N.D3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.D4, N.Fs4, N.C5] }
+          ]
+        },
+        // 3. A2：家常對話般的回答樂句
+        {
+          style: "verse",
+          bars: [
+            { m: [N.B4, 0, N.D5, 0, N.G5, 0, N.A5, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.Fs5] },
+            { m: [N.Fs5, 0, N.D5, 0, N.B4, 0, 0, 0], b: [N.B3, 0, 0, 0, N.Fs3, 0, 0, 0], c: [N.D4, N.Fs4, N.B4] },
+            { m: [N.E5, 0, N.G5, 0, N.E5, 0, N.C5, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.D5, 0, N.E5, 0, N.D5, 0, 0, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.G4, N.C5] }
+          ]
+        },
+        // 4. B1：暖燈陪伴副歌
+        {
+          style: "chorus",
+          bars: [
+            { m: [N.G5, 0, N.E5, 0, N.C5, 0, N.E5, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.Fs5, 0, N.D5, 0, N.A4, 0, N.D5, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.C5] },
+            { m: [N.D5, 0, N.Fs5, 0, N.A5, 0, N.Fs5, 0], b: [N.B2, 0, 0, 0, N.Fs3, 0, 0, 0], c: [N.D4, N.Fs4, N.B4] },
+            { m: [N.E5, 0, N.B4, 0, N.G4, 0, 0, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.D5] }
+          ]
+        },
+        // 5. B2：微笑歸位副歌第二段
+        {
+          style: "chorus",
+          bars: [
+            { m: [N.C5, 0, N.E5, 0, N.A5, 0, N.G5, 0], b: [N.A2, 0, 0, 0, N.E3, 0, 0, 0], c: [N.C4, N.E4, N.A4] },
+            { m: [N.Fs5, 0, N.E5, 0, N.D5, 0, N.C5, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.C5] },
+            { m: [N.B4, 0, N.D5, 0, N.E5, 0, N.G5, 0], b: [N.B2, 0, 0, 0, N.E3, 0, 0, 0], c: [[N.D4, N.Fs4, N.B4], [N.E4, N.G4, N.B4]] },
+            { m: [N.E5, 0, N.Fs5, 0, N.G5, 0, 0, 0], b: [N.A2, 0, N.D3, 0, N.G3, 0, 0, 0], c: [[N.C4, N.E4, N.A4], [N.G4, N.B4, N.D5]] }
+          ]
+        },
+        // 6. C：柔和搖籃橋段
+        {
+          style: "bridge",
+          bars: [
+            { m: [N.E5, 0, N.B4, 0, N.G4, 0, N.B4, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.D5] },
+            { m: [N.D5, 0, N.Fs5, 0, N.D5, 0, 0, 0], b: [N.B2, 0, 0, 0, N.Fs3, 0, 0, 0], c: [N.D4, N.Fs4, N.B4] },
+            { m: [N.C5, 0, N.G4, 0, N.E5, 0, N.C5, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.A4, 0, N.C5, 0, N.D5, 0, 0, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.C5] }
+          ]
+        },
+        // 7. A3：原主題溫暖再現
+        {
+          style: "reprise",
+          bars: [
+            { m: [N.B4, 0, N.D5, 0, N.G5, 0, N.Fs5, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.Fs5] },
+            { m: [N.E5, 0, N.B4, 0, N.D5, 0, 0, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.D5] },
+            { m: [N.C5, 0, N.E5, 0, N.G5, 0, N.E5, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.D5, 0, N.Fs5, 0, N.G5, 0, 0, 0], b: [N.D3, 0, 0, 0, N.G3, 0, 0, 0], c: [[N.D4, N.Fs4, N.C5], [N.G4, N.B4, N.D5]] }
+          ]
+        },
+        // 8. Outro：八音盒悠緩停駐再續
+        {
+          style: "outro",
+          bars: [
+            { m: [N.E5, 0, N.D5, 0, N.C5, 0, 0, 0], b: [N.C3, 0, 0, 0, N.G3, 0, 0, 0], c: [N.C4, N.E4, N.B4] },
+            { m: [N.D5, 0, N.A4, 0, N.Fs4, 0, 0, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.C5] },
+            { m: [N.G4, 0, 0, 0, N.B4, 0, 0, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.Fs5] },
+            { m: [0, 0, N.D5, 0, N.A4, 0, 0, 0], b: [N.C3, 0, 0, 0, N.D3, 0, 0, 0], c: [[N.C4, N.E4, N.G4], [N.D4, N.Fs4, N.A4]] }
+          ]
+        }
+      ])
     },
     outdoor: {
       name: "戶外微風田園曲",
       stepMs: 280,
-      leadWave: "sine",
-      leadVol: 0.068,
-      shaker: false,
-      woodblock: false,
-      // Dmaj7 五聲柔和曲調
-      melody: [
-        N.Fs5, 0, N.E5, 0, N.D5, 0, N.A4, 0,
-        N.B4, 0, N.D5, 0, N.E5, 0, 0, 0,
-        N.Fs5, 0, N.E5, 0, N.D5, 0, N.B4, 0,
-        N.A4, 0, N.E5, 0, N.D5, 0, 0, 0
-      ],
-      bass: [
-        N.D3, 0, 0, 0, N.A3, 0, 0, 0,
-        N.B3, 0, 0, 0, N.Fs4, 0, 0, 0,
-        N.G3, 0, 0, 0, N.D4, 0, 0, 0,
-        N.A3, 0, 0, 0, N.D3, 0, 0, 0
-      ],
-      chords: {
-        0: [N.D4, N.Fs4, N.A4],
-        8: [N.B3, N.D4, N.Fs4],
-        16: [N.G4, N.B4, N.D5],
-        24: [N.A4, N.D5, N.E5]
-      }
+      timbre: "outdoor",
+      leadVol: 0.064,
+      ...buildSong([
+        // 1. Intro：微風輕拂草地的清晨序曲
+        {
+          style: "intro",
+          bars: [
+            { m: [0, 0, N.A4, 0, N.D5, 0, N.Fs5, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.A4] },
+            { m: [N.E5, 0, 0, 0, N.B4, 0, 0, 0], b: [N.B2, 0, 0, 0, N.Fs3, 0, 0, 0], c: [N.B3, N.D4, N.Fs4] },
+            { m: [N.D5, 0, N.E5, 0, N.Fs5, 0, 0, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.D5] },
+            { m: [N.E5, 0, N.D5, 0, N.A4, 0, 0, 0], b: [N.A3, 0, 0, 0, N.E3, 0, 0, 0], c: [N.A4, N.D5, N.E5] }
+          ]
+        },
+        // 2. A1：原版田園五聲主歌
+        {
+          style: "verse",
+          bars: [
+            { m: [N.Fs5, 0, N.E5, 0, N.D5, 0, N.A4, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.A4] },
+            { m: [N.B4, 0, N.D5, 0, N.E5, 0, 0, 0], b: [N.B3, 0, 0, 0, N.Fs4, 0, 0, 0], c: [N.B3, N.D4, N.Fs4] },
+            { m: [N.Fs5, 0, N.E5, 0, N.D5, 0, N.B4, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.D5] },
+            { m: [N.A4, 0, N.E5, 0, N.D5, 0, 0, 0], b: [N.A3, 0, 0, 0, N.D3, 0, 0, 0], c: [N.A4, N.D5, N.E5] }
+          ]
+        },
+        // 3. A2：晴朗步道的呼應樂句
+        {
+          style: "verse",
+          bars: [
+            { m: [N.Fs5, 0, N.E5, 0, N.D5, 0, N.Fs5, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.Cs5] },
+            { m: [N.A5, 0, N.Fs5, 0, N.E5, 0, 0, 0], b: [N.Fs3, 0, 0, 0, N.Cs4, 0, 0, 0], c: [N.A4, N.Cs5, N.E5] },
+            { m: [N.D5, 0, N.E5, 0, N.Fs5, 0, N.A5, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.Fs5] },
+            { m: [N.Fs5, 0, N.D5, 0, N.E5, 0, 0, 0], b: [N.A3, 0, 0, 0, N.E3, 0, 0, 0], c: [N.A4, N.D5, N.E5] }
+          ]
+        },
+        // 4. B1：開闊藍天副歌
+        {
+          style: "chorus",
+          bars: [
+            { m: [N.G5, 0, N.Fs5, 0, N.D5, 0, N.B4, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.Fs5] },
+            { m: [N.Cs5, 0, N.E5, 0, N.A5, 0, N.E5, 0], b: [N.A3, 0, 0, 0, N.E4, 0, 0, 0], c: [N.A4, N.Cs5, N.E5] },
+            { m: [N.Fs5, 0, N.A5, 0, N.Fs5, 0, N.D5, 0], b: [N.Fs3, 0, 0, 0, N.Cs4, 0, 0, 0], c: [N.A4, N.Cs5, N.Fs5] },
+            { m: [N.B4, 0, N.D5, 0, N.E5, 0, 0, 0], b: [N.B2, 0, 0, 0, N.Fs3, 0, 0, 0], c: [N.B3, N.D4, N.Fs4] }
+          ]
+        },
+        // 5. B2：微風吹拂小鎮副歌第二段
+        {
+          style: "chorus",
+          bars: [
+            { m: [N.G5, 0, N.Fs5, 0, N.E5, 0, N.D5, 0], b: [N.E3, 0, 0, 0, N.B3, 0, 0, 0], c: [N.E4, N.G4, N.D5] },
+            { m: [N.Cs5, 0, N.E5, 0, N.G5, 0, N.E5, 0], b: [N.A3, 0, 0, 0, N.E4, 0, 0, 0], c: [N.A4, N.Cs5, N.E5] },
+            { m: [N.Fs5, 0, N.E5, 0, N.D5, 0, N.B4, 0], b: [N.B3, 0, 0, 0, N.G3, 0, 0, 0], c: [[N.B3, N.D4, N.Fs4], [N.G4, N.B4, N.D5]] },
+            { m: [N.A4, 0, N.E5, 0, N.D5, 0, 0, 0], b: [N.A3, 0, 0, 0, N.D3, 0, 0, 0], c: [[N.A4, N.D5, N.E5], [N.D4, N.Fs4, N.A4]] }
+          ]
+        },
+        // 6. C：樹蔭溪畔的寧靜橋段
+        {
+          style: "bridge",
+          bars: [
+            { m: [N.B4, 0, N.D5, 0, N.Fs5, 0, 0, 0], b: [N.B2, 0, 0, 0, N.Fs3, 0, 0, 0], c: [N.B3, N.D4, N.Fs4] },
+            { m: [N.A4, 0, N.Cs5, 0, N.E5, 0, 0, 0], b: [N.Fs3, 0, 0, 0, N.Cs4, 0, 0, 0], c: [N.A4, N.Cs5, N.E5] },
+            { m: [N.D5, 0, N.B4, 0, N.G4, 0, N.B4, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.D5] },
+            { m: [N.A4, 0, N.D5, 0, N.E5, 0, 0, 0], b: [N.A3, 0, 0, 0, N.E3, 0, 0, 0], c: [N.A4, N.D5, N.E5] }
+          ]
+        },
+        // 7. A3：原田園曲調悠然再現
+        {
+          style: "reprise",
+          bars: [
+            { m: [N.Fs5, 0, N.E5, 0, N.D5, 0, N.A4, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.A4] },
+            { m: [N.B4, 0, N.D5, 0, N.E5, 0, 0, 0], b: [N.B3, 0, 0, 0, N.Fs4, 0, 0, 0], c: [N.B3, N.D4, N.Fs4] },
+            { m: [N.Fs5, 0, N.E5, 0, N.D5, 0, N.B4, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.D5] },
+            { m: [N.A4, 0, N.Cs5, 0, N.D5, 0, 0, 0], b: [N.A3, 0, 0, 0, N.D3, 0, 0, 0], c: [[N.A4, N.Cs5, N.E5], [N.D4, N.Fs4, N.A4]] }
+          ]
+        },
+        // 8. Outro：陽光與微風漸緩的尾奏
+        {
+          style: "outro",
+          bars: [
+            { m: [N.B4, 0, N.D5, 0, N.G5, 0, 0, 0], b: [N.G3, 0, 0, 0, N.D4, 0, 0, 0], c: [N.G4, N.B4, N.D5] },
+            { m: [N.Fs5, 0, N.E5, 0, N.Cs5, 0, 0, 0], b: [N.A3, 0, 0, 0, N.E3, 0, 0, 0], c: [N.A4, N.Cs5, N.E5] },
+            { m: [N.D5, 0, 0, 0, N.A4, 0, 0, 0], b: [N.D3, 0, 0, 0, N.A3, 0, 0, 0], c: [N.D4, N.Fs4, N.A4] },
+            { m: [0, 0, N.E5, 0, N.D5, 0, 0, 0], b: [N.G3, 0, 0, 0, N.A3, 0, 0, 0], c: [[N.G4, N.B4, N.D5], [N.A4, N.D5, N.E5]] }
+          ]
+        }
+      ])
     }
   };
 
@@ -112,6 +380,8 @@ window.JingSiGame = window.JingSiGame || {};
     constructor() {
       this.ctx = null;
       this.masterGain = null;
+      this.bgmGain = null;
+      this.bgmFilter = null;
       this.noiseBuffer = null;
       this.enabled = true;
       this.bgmRunning = false;
@@ -152,6 +422,8 @@ window.JingSiGame = window.JingSiGame || {};
         }
         this.ctx = null;
         this.masterGain = null;
+        this.bgmGain = null;
+        this.bgmFilter = null;
       }
     }
 
@@ -251,6 +523,17 @@ window.JingSiGame = window.JingSiGame || {};
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = 1.0;
         this.masterGain.connect(this.ctx.destination);
+
+        // 背景音樂專用柔音濾波與音量匯流排（高頻更圓潤、答題時可柔和淡低）
+        this.bgmFilter = this.ctx.createBiquadFilter();
+        this.bgmFilter.type = "lowpass";
+        this.bgmFilter.frequency.value = 2800;
+        this.bgmFilter.Q.value = 0.6;
+        this.bgmFilter.connect(this.masterGain);
+
+        this.bgmGain = this.ctx.createGain();
+        this.bgmGain.gain.value = this.quizMode ? 0.55 : 1.0;
+        this.bgmGain.connect(this.bgmFilter);
       }
       if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
         this.ctx.resume().catch(() => {});
@@ -310,24 +593,42 @@ window.JingSiGame = window.JingSiGame || {};
       this.scheduleNextBgmTick();
     }
 
-    playShaker(vol = 0.012) {
+    playBgmVoice(freq, duration = 0.4, type = "sine", volume = 0.05, delay = 0, attack = 0.03) {
       const ctx = this.ensureContext();
-      if (!ctx || ctx.state !== "running" || !this.noiseBuffer) return;
-      const now = ctx.currentTime;
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "highpass";
-      filter.frequency.setValueAtTime(5200, now);
+      if (!ctx || ctx.state !== "running" || !freq) return;
+      const now = ctx.currentTime + delay;
+      const safeDur = Math.max(0.08, duration);
+      const safeAttack = Math.min(attack, safeDur * 0.45);
+      const osc = ctx.createOscillator();
       const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.0005, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.045);
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain || ctx.destination);
-      src.start(now);
-      src.stop(now + 0.05);
+      gain.gain.linearRampToValueAtTime(volume, now + safeAttack);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + safeDur);
+      osc.connect(gain);
+      gain.connect(this.bgmGain || this.masterGain || ctx.destination);
+      osc.start(now);
+      osc.stop(now + safeDur + 0.04);
+    }
+
+    playLeadVoice(freq, duration, timbre, volume) {
+      if (timbre === "home") {
+        // 溫暖八音盒：主音 + 輕柔泛音閃耀
+        this.playBgmVoice(freq, duration, "sine", volume, 0, 0.015);
+        this.playBgmVoice(freq * 2, duration * 0.48, "sine", volume * 0.20, 0, 0.012);
+        this.playBgmVoice(freq * 3, duration * 0.25, "sine", volume * 0.045, 0, 0.01);
+      } else if (timbre === "school") {
+        // 校園書香木琴／柔和木管感：溫潤基頻 + 微三角泛音
+        this.playBgmVoice(freq, duration, "sine", volume, 0, 0.032);
+        this.playBgmVoice(freq, duration * 0.85, "triangle", volume * 0.18, 0, 0.04);
+        this.playBgmVoice(freq * 2, duration * 0.45, "sine", volume * 0.12, 0, 0.025);
+      } else {
+        // 戶外田園微風笛韻：柔和呼吸起音 + 清新泛音
+        this.playBgmVoice(freq, duration, "sine", volume, 0, 0.042);
+        this.playBgmVoice(freq, duration * 0.9, "triangle", volume * 0.16, 0, 0.05);
+        this.playBgmVoice(freq * 2, duration * 0.42, "sine", volume * 0.11, 0, 0.035);
+      }
     }
 
     scheduleNextBgmTick() {
@@ -347,35 +648,52 @@ window.JingSiGame = window.JingSiGame || {};
         return;
       }
 
-      const step = this.bgmStep % 32;
+      const step = this.bgmStep % track.length;
+      const stepSec = track.stepMs / 1000;
+      const sectionStyle = track.styles[step] || "verse";
+      const dynMap = {
+        intro: 0.84,
+        verse: 1.0,
+        chorus: 1.08,
+        bridge: 0.90,
+        reprise: 1.0,
+        outro: 0.82
+      };
+      const dyn = dynMap[sectionStyle] || 1.0;
 
-      // 1. 柔和主旋律（長音餘韻與輕柔泛音）
+      // 1. 主旋律（依樂句長短自動延音，呈現歌唱呼吸感）
       const leadNote = track.melody[step];
       if (leadNote) {
-        const dur = (track.stepMs / 1000) * 1.9;
-        this.playTone(leadNote, dur, track.leadWave, track.leadVol);
-        this.playTone(leadNote * 2, dur * 0.55, "sine", track.leadVol * 0.16);
+        const dur = stepSec * (track.melodyDur[step] || 1.9);
+        this.playLeadVoice(leadNote, dur, track.timbre, track.leadVol * dyn);
       }
 
-      // 2. 暖色低音貝斯線
+      // 2. 流動分解和弦／內聲部伴奏（依前奏／主歌／副歌／橋段調整疏密）
+      const arpSpec = track.arp[step];
+      if (arpSpec && arpSpec.freq) {
+        const arpType = track.timbre === "home" ? "sine" : "triangle";
+        const arpAtt = track.timbre === "home" ? 0.014 : 0.025;
+        this.playBgmVoice(arpSpec.freq, stepSec * arpSpec.durSteps, arpType, arpSpec.vol, 0, arpAtt);
+      }
+
+      // 3. 暖色低音貝斯線
       const bassNote = track.bass[step];
       if (bassNote) {
-        this.playTone(bassNote, (track.stepMs / 1000) * 2.2, "sine", 0.036);
+        const bassDur = stepSec * (track.bassDur[step] || 2.8);
+        this.playBgmVoice(bassNote, bassDur, "sine", 0.036 * dyn, 0, 0.035);
       }
 
-      // 3. 柔和三和弦／七和弦伴奏鋪底
-      const chordNotes = track.chords[step];
-      if (chordNotes) {
-        chordNotes.forEach((cn, idx) => {
-          this.playTone(cn, (track.stepMs / 1000) * 3.6, "sine", 0.02, idx * 0.025);
+      // 4. 柔和長音和弦鋪底（慢起音、長餘韻）
+      const chordSpec = track.chords[step];
+      if (chordSpec && chordSpec.notes) {
+        const padVol = sectionStyle === "chorus" ? 0.018 : 0.014;
+        const padDur = stepSec * chordSpec.durSteps;
+        chordSpec.notes.forEach((cn, idx) => {
+          this.playBgmVoice(cn, padDur, "sine", padVol, idx * 0.03, 0.14);
         });
       }
 
-      if (track.shaker && step % 2 === 1) {
-        this.playShaker(0.01);
-      }
-
-      this.bgmStep += 1;
+      this.bgmStep = (step + 1) % track.length;
       this.bgmTimer = setTimeout(() => {
         this.scheduleNextBgmTick();
       }, track.stepMs);
@@ -393,6 +711,17 @@ window.JingSiGame = window.JingSiGame || {};
 
     setQuizMusic(active) {
       this.quizMode = Boolean(active);
+      if (this.bgmGain && this.ctx) {
+        const now = this.ctx.currentTime;
+        const target = this.quizMode ? 0.55 : 1.0;
+        try {
+          this.bgmGain.gain.cancelScheduledValues(now);
+          this.bgmGain.gain.setValueAtTime(this.bgmGain.gain.value, now);
+          this.bgmGain.gain.linearRampToValueAtTime(target, now + 0.35);
+        } catch {
+          this.bgmGain.gain.value = target;
+        }
+      }
     }
 
     stopBgm() {
