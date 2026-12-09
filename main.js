@@ -2198,7 +2198,7 @@
       if (this.state.playerName && cleanName !== this.state.playerName && this.hasSavedProgress()) {
         sound.playDiscover();
         if (this.elLoginConflictText) {
-          this.elLoginConflictText.textContent = `⚠️ 平板目前留有「${this.state.playerName}」的紀錄（${this.state.score} 分・${this.state.solvedQuestions.size}/${APHORISMS.length} 句）。要清除舊紀錄再以「${cleanName}」重新開始嗎？`;
+          this.elLoginConflictText.textContent = `⚠️ 平板、電腦目前留有「${this.state.playerName}」的紀錄（${this.state.score} 分・${this.state.solvedQuestions.size}/${APHORISMS.length} 句）。要清除舊紀錄再以「${cleanName}」重新開始嗎？`;
         }
         this.elLoginConflictBox?.classList.remove("hidden");
         return;
