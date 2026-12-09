@@ -727,10 +727,46 @@ window.JingSiGame = window.JingSiGame || {};
       clinicMat.receiveShadow = true;
       this.scene.add(clinicMat);
 
-      // 校園走廊引導地墊（各自獨立不重疊、不穿牆，串聯南大門、西側走廊、保健室與通往操場東門）
-      addBox(this.scene, 4.4, 0.012, 5.2, 710 * S, 0.056, 805 * S, 0x93c5fd, 0.82);
-      addBox(this.scene, 21.2, 0.012, 3.0, 685 * S, 0.056, 650 * S, 0xbfdbfe, 0.85);
-      addBox(this.scene, 4.2, 0.012, 3.6, 1192 * S, 0.066, 505 * S, 0xa7f3d0, 0.85);
+      // 校園走廊地磚與迎賓踏墊（連續拼接不留空隙、不重疊穿牆，串聯南大門、走廊、教室與保健室）
+      const corridorTexH = Textures3D.createCheckerTileTexture("#f8fafc", "#e2e8f0", 16, 3);
+      const corridorTexV = Textures3D.createCheckerTileTexture("#f8fafc", "#e2e8f0", 3, 3);
+      const corridorHoriz = new THREE.Mesh(
+        new THREE.BoxGeometry(24.0, 0.012, 3.4),
+        new THREE.MeshStandardMaterial({ map: corridorTexH, roughness: 0.72 })
+      );
+      corridorHoriz.position.set(660 * S, 0.056, 660 * S);
+      corridorHoriz.receiveShadow = true;
+
+      const corridorStem = new THREE.Mesh(
+        new THREE.BoxGeometry(4.2, 0.012, 4.5),
+        new THREE.MeshStandardMaterial({ map: corridorTexV, roughness: 0.72 })
+      );
+      corridorStem.position.set(710 * S, 0.056, 759 * S);
+      corridorStem.receiveShadow = true;
+      this.scene.add(corridorHoriz, corridorStem);
+
+      // 南大門入口迎賓地墊（米白邊框＋校園藍內墊）
+      addBox(this.scene, 5.6, 0.012, 1.75, 710 * S, 0.064, 838 * S, 0xfef3c7, 0.85);
+      addBox(this.scene, 5.1, 0.012, 1.35, 710 * S, 0.073, 838 * S, 0x4b8ec2, 0.85);
+
+      // 通往操場東門地墊（米白邊框＋鼠尾草綠內墊）
+      addBox(this.scene, 3.4, 0.012, 3.4, 1204 * S, 0.065, 520 * S, 0xfef3c7, 0.85);
+      addBox(this.scene, 2.9, 0.012, 2.9, 1204 * S, 0.074, 520 * S, 0x76b893, 0.85);
+
+      // 走廊靠牆休息長凳與盆栽（讓進校走廊更有校園生活感）
+      const hallwayBench = new THREE.Group();
+      hallwayBench.position.set(300 * S, 0, 578 * S);
+      addBox(hallwayBench, 1.9, 0.12, 0.65, 0, 0.44, 0, 0xc6935d);
+      addBox(hallwayBench, 1.9, 0.42, 0.12, 0, 0.7, -0.26, 0xb98954);
+      addBox(hallwayBench, 0.12, 0.44, 0.54, -0.78, 0.22, 0, 0x475569);
+      addBox(hallwayBench, 0.12, 0.44, 0.54, 0.78, 0.22, 0, 0x475569);
+      this.scene.add(hallwayBench);
+
+      // 南門玄關右側榮譽展示櫃與綠植
+      addBox(this.scene, 1.2, 1.35, 0.6, 850 * S, 0.68, 838 * S, 0x8d5b34);
+      addBox(this.scene, 1.0, 0.55, 0.54, 850 * S, 1.0, 835 * S, 0xbae6fd, 0.25);
+      addCyl(this.scene, 0.22, 0.16, 0.36, 905 * S, 0.18, 838 * S, 0xd97706);
+      addSphere(this.scene, 0.32, 905 * S, 0.54, 838 * S, 0x4fb872);
 
       // 學校牆面：上段暖奶白 + 下段天藍／暖木護牆板（不再單調！）
       for (const seg of SCHOOL_WALL_SEGMENTS) {
