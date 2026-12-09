@@ -207,54 +207,76 @@ window.JingSiGame = window.JingSiGame || {};
 
     const hairBack = makeSphere(0.545, pal.hair, 0.74);
     hairBack.receiveShadow = false;
-    hairBack.position.set(0, 0.08, -0.06);
+    hairBack.scale.set(0.98, 0.98, 0.9);
+    hairBack.position.set(0, 0.06, -0.14);
     headGroup.add(hairBack);
 
     if (!isGirl) {
-      // 活力小男生：俐落層次短髮 + 斜分瀏海
+      // 活力小男生：清爽露額微斜分短髮（髮際線高於眉眼，五官清晰有朝氣）
       const hairCrown = new THREE.Mesh(
-        new THREE.SphereGeometry(0.545, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        new THREE.SphereGeometry(0.545, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.47),
         mat(pal.hair, 0.68)
       );
       hairCrown.castShadow = false;
-      hairCrown.scale.set(1.03, 1.02, 1.02);
-      hairCrown.position.set(0, 0.08, -0.03);
+      hairCrown.scale.set(1.03, 1.0, 1.01);
+      hairCrown.rotation.x = -0.22;
+      hairCrown.position.set(0, 0.09, -0.04);
       headGroup.add(hairCrown);
 
-      const mainSweep = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.52, 12), mat(pal.hair, 0.68));
-      mainSweep.castShadow = false;
-      mainSweep.scale.set(1.15, 1.0, 0.36);
-      mainSweep.rotation.set(0.32, 0.15, -2.18);
-      mainSweep.position.set(0.06, 0.33, 0.43);
+      // 柔和自然微斜分瀏海（皆位於眉線 y=0.13 之上，不遮擋眼睛）
+      const fringeRight = makeSphere(1, pal.hair, 0.68, 16, 12);
+      fringeRight.castShadow = false;
+      fringeRight.receiveShadow = false;
+      fringeRight.scale.set(0.26, 0.11, 0.14);
+      fringeRight.rotation.set(0.15, 0.28, -0.26);
+      fringeRight.position.set(0.14, 0.31, 0.41);
 
-      const leftSweep = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 12), mat(pal.hair, 0.68));
-      leftSweep.castShadow = false;
-      leftSweep.scale.set(1.05, 1.0, 0.36);
-      leftSweep.rotation.set(0.28, -0.22, 2.38);
-      leftSweep.position.set(-0.22, 0.28, 0.38);
+      const fringeLeft = makeSphere(1, pal.hair, 0.68, 16, 12);
+      fringeLeft.castShadow = false;
+      fringeLeft.receiveShadow = false;
+      fringeLeft.scale.set(0.22, 0.1, 0.13);
+      fringeLeft.rotation.set(0.15, -0.3, 0.3);
+      fringeLeft.position.set(-0.16, 0.31, 0.4);
 
-      const centerTip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 10), mat(pal.hair, 0.68));
-      centerTip.castShadow = false;
-      centerTip.scale.set(0.95, 1.0, 0.34);
-      centerTip.rotation.set(0.26, 0.05, -2.65);
-      centerTip.position.set(-0.04, 0.26, 0.46);
-      headGroup.add(mainSweep, leftSweep, centerTip);
+      const fringeCenter = makeSphere(1, pal.hair, 0.68, 14, 10);
+      fringeCenter.castShadow = false;
+      fringeCenter.receiveShadow = false;
+      fringeCenter.scale.set(0.14, 0.085, 0.12);
+      fringeCenter.rotation.set(0.18, 0.08, -0.22);
+      fringeCenter.position.set(-0.01, 0.34, 0.43);
 
+      // 頭頂蓬鬆層次與俏皮小翹髮
+      const crownLayer = makeSphere(1, pal.hair, 0.68, 16, 12);
+      crownLayer.castShadow = false;
+      crownLayer.receiveShadow = false;
+      crownLayer.scale.set(0.42, 0.14, 0.38);
+      crownLayer.position.set(0, 0.51, -0.02);
+
+      const topTuft = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 10), mat(pal.hair, 0.68));
+      topTuft.castShadow = false;
+      topTuft.scale.set(0.9, 1.0, 0.55);
+      topTuft.rotation.set(0.12, 0, -0.45);
+      topTuft.position.set(0.04, 0.63, -0.02);
+
+      headGroup.add(fringeRight, fringeLeft, fringeCenter, crownLayer, topTuft);
+
+      // 俐落耳前鬢角（貼合耳際兩側，不前傾擋臉）
       for (const side of [-1, 1]) {
-        const sideburn = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 8), mat(pal.hair, 0.7));
+        const sideburn = makeSphere(1, pal.hair, 0.7, 12, 10);
         sideburn.castShadow = false;
-        sideburn.scale.set(0.7, 1.0, 1.15);
-        sideburn.rotation.set(0.14, 0, Math.PI - side * 0.18);
-        sideburn.position.set(side * 0.47, 0.01, 0.19);
+        sideburn.scale.set(0.09, 0.2, 0.11);
+        sideburn.rotation.set(0.1, 0, side * 0.12);
+        sideburn.position.set(side * 0.46, 0.05, 0.14);
         headGroup.add(sideburn);
       }
     } else {
       // 氣質小女生：柔順齊瀏海／八字瀏海 + 雙馬尾披肩 + 水藍髮箍髮飾
       const hairCrown = new THREE.Mesh(
-        new THREE.SphereGeometry(0.545, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        new THREE.SphereGeometry(0.545, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.48),
         mat(pal.hair, 0.68)
       );
       hairCrown.castShadow = false;
+      hairCrown.rotation.x = -0.18;
       hairCrown.position.set(0, 0.08, -0.04);
       headGroup.add(hairCrown);
 
@@ -264,7 +286,7 @@ window.JingSiGame = window.JingSiGame || {};
         curtain.receiveShadow = false;
         curtain.scale.set(0.29, 0.16, 0.14);
         curtain.rotation.set(0.26, side * 0.42, -side * 0.46);
-        curtain.position.set(side * 0.21, 0.29, 0.39);
+        curtain.position.set(side * 0.21, 0.32, 0.39);
         headGroup.add(curtain);
 
         const sideLock = makeSphere(1, pal.hair, 0.7, 12, 10);

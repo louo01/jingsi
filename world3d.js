@@ -360,7 +360,7 @@ window.JingSiGame = window.JingSiGame || {};
       addSphere(courtGroup, 0.16, -1.1, 0.22, -0.7, 0xea580c);
       this.scene.add(courtGroup);
 
-      // 操場雙向籃球架（精準設於籃球場南北底線外緣，遠離紅土跑道）
+      // 操場籃球架（設於籃球場北側底線外緣，面向南側球場，遠離紅土跑道且不遮擋視線）
       const buildHoop = (hx, hz, rotY) => {
         const hoop = new THREE.Group();
         hoop.position.set(hx * S, 0, hz * S);
@@ -376,7 +376,6 @@ window.JingSiGame = window.JingSiGame || {};
         this.scene.add(hoop);
       };
       buildHoop(1590, 368, 0);
-      buildHoop(1590, 572, Math.PI);
 
       // 操場西南側腳踏車停放區（位於跑道外側草坪邊，附車架與座墊，不阻擋球場與跑道）
       const bikeGroup = new THREE.Group();
@@ -809,7 +808,17 @@ window.JingSiGame = window.JingSiGame || {};
       addSchoolWindow(172, 320, -Math.PI / 2);
       addSchoolWindow(172, 680, -Math.PI / 2);
 
-      // 教室儲物櫃（靠西牆）與布告欄（靠北牆）
+      // 教室西牆班級圖書角書櫃與學生儲物櫃（皆緊靠西牆擺放）
+      const bookshelf = new THREE.Group();
+      bookshelf.position.set(197 * S, 0, 250 * S);
+      addBox(bookshelf, 0.52, 1.55, 2.4, 0, 0.78, 0, 0x8d5b34);
+      for (const sy of [0.35, 0.8, 1.25]) {
+        addBox(bookshelf, 0.44, 0.24, 0.65, 0.06, sy, -0.68, 0x3b82f6);
+        addBox(bookshelf, 0.44, 0.24, 0.65, 0.06, sy, 0.02, 0xf59e0b);
+        addBox(bookshelf, 0.44, 0.24, 0.65, 0.06, sy, 0.72, 0x4fb872);
+      }
+      this.scene.add(bookshelf);
+
       const lockerGroup = new THREE.Group();
       lockerGroup.position.set(205 * S, 0, 395 * S);
       for (let i = 0; i < 4; i++) {
@@ -817,9 +826,22 @@ window.JingSiGame = window.JingSiGame || {};
       }
       this.scene.add(lockerGroup);
 
-      // 校內文化布告欄與靠牆飲水機
-      addBox(this.scene, 3.2, 1.25, 0.16, 480 * S, 1.45, 168 * S, 0x9c6234);
-      addBox(this.scene, 2.9, 1.0, 0.2, 480 * S, 1.45, 170 * S, 0x86efac);
+      // 北牆佈置：左側班級文化布告欄（對應晨光區）、右側教室大黑板與講台階（對應課桌椅區）＋ 午膳區靠牆飲水機
+      // 1) 班級榮譽文化布告欄（北牆西側，貼牆安裝）
+      addBox(this.scene, 3.2, 1.25, 0.16, 310 * S, 1.48, 166 * S, 0x9c6234);
+      addBox(this.scene, 2.9, 1.0, 0.2, 310 * S, 1.48, 168 * S, 0x86efac);
+      addBox(this.scene, 0.75, 0.55, 0.22, 275 * S, 1.54, 169 * S, 0xfef08a);
+      addBox(this.scene, 0.85, 0.55, 0.22, 335 * S, 1.44, 169 * S, 0xfbcfe8);
+
+      // 2) 教室主黑板、木框、粉筆槽、牆上時鐘與木質講台階（北牆東側，正對課桌椅）
+      addBox(this.scene, 4.9, 1.65, 0.16, 540 * S, 1.52, 166 * S, 0x8d5b34);
+      addBox(this.scene, 4.6, 1.42, 0.2, 540 * S, 1.52, 168 * S, 0x24563a);
+      addBox(this.scene, 4.7, 0.1, 0.28, 540 * S, 0.82, 171 * S, 0xb98954);
+      addCyl(this.scene, 0.34, 0.34, 0.12, 540 * S, 2.58, 167 * S, 0xfffdf4, 20).rotation.x = Math.PI / 2;
+      addCyl(this.scene, 0.27, 0.27, 0.14, 540 * S, 2.58, 168 * S, 0x3b82f6, 20).rotation.x = Math.PI / 2;
+      addBox(this.scene, 2.8, 0.16, 0.92, 540 * S, 0.08, 198 * S, 0xd4a373);
+
+      // 3) 午膳區靠牆飲水機
       addBox(this.scene, 0.75, 1.35, 0.65, 725 * S, 0.68, 178 * S, 0xe2e8f0, 0.4);
       addCyl(this.scene, 0.22, 0.22, 0.45, 725 * S, 1.58, 178 * S, 0x38bdf8);
 
@@ -1101,21 +1123,24 @@ window.JingSiGame = window.JingSiGame || {};
 
         switch (st.visualType) {
           case "morning_podium": {
-            addBox(g, 2.2, 0.12, 1.4, 0, 0.06, 0, 0xfde68a);
-            addBox(g, 1.2, 1.1, 0.75, 0, 0.55, -0.4, 0xb98954);
-            addBox(g, 2.0, 1.2, 0.14, 0, 1.45, -1.1, 0x2f6b47);
-            addSphere(g, 0.25, 0, 1.25, -0.4, 0xf59e0b);
+            // 晨光講台與柔和地毯（大黑板與布告欄已貼齊北牆，不再於室中央懸空擺設第二面黑板）
+            addBox(g, 2.4, 0.08, 1.8, 0, 0.04, 0.15, 0xfde68a);
+            addBox(g, 1.15, 1.02, 0.72, 0, 0.54, -0.42, 0xb98954);
+            addBox(g, 1.25, 0.08, 0.82, 0, 1.07, -0.42, 0x9c6234);
+            addSphere(g, 0.22, -0.22, 1.26, -0.42, 0xf59e0b);
+            addBox(g, 0.36, 0.08, 0.28, 0.26, 1.14, -0.42, 0x60a5fa);
             break;
           }
           case "classroom_desk": {
-            addBox(g, 3.2, 1.45, 0.16, 0, 1.65, -1.35, 0x2a5c3d);
-            addBox(g, 3.4, 0.12, 0.22, 0, 0.92, -1.35, 0x9c6234);
-            for (const [dx, dz] of [[-0.95, 0.2], [0.95, 0.2], [-0.95, 1.3], [0.95, 1.3]]) {
+            // 雙排學生課桌椅（正對北牆大黑板，附椅背與書本，中間留有走道）
+            for (const [dx, dz] of [[-0.95, -1.2], [0.95, -1.2], [-0.95, 0.25], [0.95, 0.25]]) {
               addBox(g, 0.95, 0.08, 0.6, dx, 0.65, dz, 0xdeb887);
-              addBox(g, 0.75, 0.58, 0.08, dx, 0.34, dz, 0x8d5b34);
-              addBox(g, 0.5, 0.08, 0.45, dx, 0.4, dz + 0.55, 0x60a5fa);
+              addBox(g, 0.78, 0.58, 0.08, dx, 0.34, dz - 0.16, 0x8d5b34);
+              addBox(g, 0.34, 0.05, 0.24, dx - 0.18, 0.71, dz, 0xfffdf4);
+              addBox(g, 0.5, 0.08, 0.44, dx, 0.4, dz + 0.52, 0x60a5fa);
+              addBox(g, 0.5, 0.36, 0.08, dx, 0.6, dz + 0.72, 0x3b82f6);
             }
-            labelH = 3.5;
+            labelH = 3.3;
             break;
           }
           case "study_contest": {

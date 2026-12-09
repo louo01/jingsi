@@ -13,7 +13,7 @@ window.JingSiGame = window.JingSiGame || {};
     home: { name: "溫暖家庭生活區", icon: "🏡", spawn: { x: 2320, y: 940 } },
     park: { name: "校外自然生態公園", icon: "🌳", spawn: { x: 2240, y: 1280 } },
     shop: { name: "社區環保市集", icon: "🛍️", spawn: { x: 510, y: 1500 } },
-    mind: { name: "靜思心靈花園", icon: "🌸", spawn: { x: 1380, y: 990 } }
+    mind: { name: "靜思心靈花園", icon: "🌸", spawn: { x: 1380, y: 1012 } }
   };
 
   const CATEGORY_META = {
@@ -708,8 +708,8 @@ window.JingSiGame = window.JingSiGame || {};
       name: "考試、作業與才藝競賽",
       subtitle: "不拖延作業・不抄答案・面對考差落選・比賽練習",
       icon: "📝",
-      x: 430,
-      y: 470,
+      x: 360,
+      y: 455,
       radius: 78,
       visualType: "study_contest",
       shortDesc: "這裡展示著作文海報、直笛與運動會獎盃！面對厚厚的作業、月考與才藝比賽，要怎麼踏實面對呢？",
