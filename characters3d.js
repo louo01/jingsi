@@ -336,14 +336,7 @@ window.JingSiGame = window.JingSiGame || {};
         const brow = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.028, 0.034), mat(pal.hair));
         brow.position.set(sx, 0.138, 0.478);
         brow.rotation.set(0, sx < 0 ? -0.2 : 0.2, sx < 0 ? -0.08 : 0.08);
-
-        // 臉頰微淡紅潤元氣感（低飽和柔和貼合臉頰）
-        const cheek = makeSphere(0.056, 0xffa396, 0.88);
-        cheek.castShadow = false;
-        cheek.receiveShadow = false;
-        cheek.scale.set(1.25, 0.65, 0.3);
-        cheek.position.set(sx * 1.6, -0.085, 0.445);
-        headGroup.add(brow, cheek);
+        headGroup.add(brow);
       }
     }
 
