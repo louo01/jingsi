@@ -305,36 +305,36 @@ window.JingSiGame = window.JingSiGame || {};
     }
 
     // 五官
-    for (const sx of [-0.185, 0.185]) {
-      const eye = makeSphere(isGirl ? 0.105 : 0.098, isGirl ? 0x2b1b14 : 0x1e2433, 0.14);
+    for (const sx of isGirl ? [-0.185, 0.185] : [-0.175, 0.175]) {
+      const eye = makeSphere(isGirl ? 0.105 : 0.076, isGirl ? 0x2b1b14 : 0x1e2433, 0.14);
       eye.castShadow = false;
       eye.receiveShadow = false;
-      eye.scale.set(0.86, isGirl ? 1.15 : 1.02, 0.52);
-      eye.position.set(sx, -0.02, 0.47);
+      eye.scale.set(isGirl ? 0.86 : 0.94, isGirl ? 1.15 : 0.96, 0.52);
+      eye.position.set(sx, isGirl ? -0.02 : -0.015, 0.47);
 
       const shineTop = new THREE.Mesh(
-        new THREE.SphereGeometry(0.036, 10, 8),
+        new THREE.SphereGeometry(isGirl ? 0.036 : 0.023, 10, 8),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
-      shineTop.position.set(sx - 0.028, 0.028, 0.52);
+      shineTop.position.set(sx - (isGirl ? 0.028 : 0.018), isGirl ? 0.028 : 0.014, isGirl ? 0.52 : 0.498);
+      headGroup.add(eye, shineTop);
 
-      const shineBot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.018, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
-      );
-      shineBot.position.set(sx + 0.026, -0.048, 0.515);
+      if (isGirl) {
+        const shineBot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.018, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        shineBot.position.set(sx + 0.026, -0.048, 0.515);
+        headGroup.add(shineBot);
 
-      headGroup.add(eye, shineTop, shineBot);
-
-      if (!isGirl) {
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.032, 0.04), mat(pal.hair));
-        brow.position.set(sx, 0.13, 0.475);
-        brow.rotation.z = sx < 0 ? -0.15 : 0.15;
-        headGroup.add(brow);
-      } else {
         const brow = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.022, 0.03), mat(pal.hair));
         brow.position.set(sx, 0.135, 0.47);
         brow.rotation.z = sx < 0 ? 0.12 : -0.12;
+        headGroup.add(brow);
+      } else {
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.028, 0.036), mat(pal.hair));
+        brow.position.set(sx, 0.105, 0.478);
+        brow.rotation.z = sx < 0 ? 0.06 : -0.06;
         headGroup.add(brow);
       }
     }
