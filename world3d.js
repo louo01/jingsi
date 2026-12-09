@@ -730,7 +730,7 @@ window.JingSiGame = window.JingSiGame || {};
       // 校園走廊引導地墊（各自獨立不重疊、不穿牆，串聯南大門、西側走廊、保健室與通往操場東門）
       addBox(this.scene, 4.4, 0.012, 5.2, 710 * S, 0.056, 805 * S, 0x93c5fd, 0.82);
       addBox(this.scene, 21.2, 0.012, 3.0, 685 * S, 0.056, 650 * S, 0xbfdbfe, 0.85);
-      addBox(this.scene, 4.2, 0.012, 3.6, 1192 * S, 0.056, 505 * S, 0xa7f3d0, 0.85);
+      addBox(this.scene, 4.2, 0.012, 3.6, 1192 * S, 0.066, 505 * S, 0xa7f3d0, 0.85);
 
       // 學校牆面：上段暖奶白 + 下段天藍／暖木護牆板（不再單調！）
       for (const seg of SCHOOL_WALL_SEGMENTS) {
@@ -846,7 +846,7 @@ window.JingSiGame = window.JingSiGame || {};
       addCyl(this.scene, 0.22, 0.22, 0.45, 725 * S, 1.58, 178 * S, 0x38bdf8);
 
       // 校門口迎賓階梯、花台、校園旗桿與藍色校門拱門
-      addBox(this.scene, 7.6, 0.045, 1.8, 710 * S, 0.025, 895 * S, 0xe2c38f);
+      addBox(this.scene, 7.6, 0.056, 1.8, 710 * S, 0.034, 895 * S, 0xe2c38f);
       for (const px of [580, 840]) {
         addBox(this.scene, 1.5, 0.42, 0.95, px * S, 0.21, 908 * S, 0xd48c58);
         addSphere(this.scene, 0.26, px * S - 0.35, 0.52, 908 * S, 0x4fb872);
@@ -1039,7 +1039,7 @@ window.JingSiGame = window.JingSiGame || {};
       addCyl(this.scene, 0.03, 0.03, 0.75, 2452 * S, 0.58, 838 * S, 0xf27a66);
 
       // 溫暖的家寬敞朝南正門（迎賓地墊 + 門廊燈柱 + 醒目招牌）
-      addBox(this.scene, 6.6, 0.055, 2.2, 2320 * S, 0.03, 895 * S, 0xf27a66);
+      addBox(this.scene, 6.6, 0.056, 2.2, 2320 * S, 0.034, 895 * S, 0xf27a66);
       addBox(this.scene, 9.2, 0.58, 0.48, 2320 * S, 3.15, 875 * S, 0xe07a5f, 0.6);
       for (const lx of [2200, 2440]) {
         addCyl(this.scene, 0.12, 0.16, 1.8, lx * S, 0.9, 895 * S, 0x8d5b34);
@@ -1179,7 +1179,7 @@ window.JingSiGame = window.JingSiGame || {};
       ctx.textBaseline = "middle";
       ctx.fillStyle = allDone ? "#ffffff" : "#564536";
       const badge = allDone ? "✅ 已完成" : `🌟 ${solvedCount}/${total} 題`;
-      ctx.fillText(`${station.icon} ${station.name}`, 250, 46);
+      ctx.fillText(`${station.icon} ${station.name}`, 250, 46, 456);
       ctx.font = "800 22px 'Zen Maru Gothic', 'Noto Sans TC', sans-serif";
       ctx.fillStyle = allDone ? "#e6ffed" : "#b87408";
       ctx.fillText(badge, 250, 82);
@@ -1195,25 +1195,51 @@ window.JingSiGame = window.JingSiGame || {};
     buildStations3D() {
       this.stationRing = new THREE.Mesh(
         new THREE.RingGeometry(1.5, 1.85, 36),
-        new THREE.MeshBasicMaterial({ color: 0xf7b838, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({
+          color: 0xf7b838,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4
+        })
       );
       this.stationRing.rotation.x = -Math.PI / 2;
+      this.stationRing.renderOrder = 4;
       this.stationRing.visible = false;
       this.scene.add(this.stationRing);
 
       this.approachRing = new THREE.Mesh(
         new THREE.RingGeometry(1.25, 1.5, 32),
-        new THREE.MeshBasicMaterial({ color: 0x4fb872, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+        new THREE.MeshBasicMaterial({
+          color: 0x4fb872,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -3
+        })
       );
       this.approachRing.rotation.x = -Math.PI / 2;
+      this.approachRing.renderOrder = 3;
       this.approachRing.visible = false;
       this.scene.add(this.approachRing);
 
       this.targetMarker = new THREE.Mesh(
         new THREE.RingGeometry(0.28, 0.42, 24),
-        new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({
+          color: 0x3b82f6,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2
+        })
       );
       this.targetMarker.rotation.x = -Math.PI / 2;
+      this.targetMarker.renderOrder = 2;
       this.targetMarker.visible = false;
       this.scene.add(this.targetMarker);
 
@@ -1225,7 +1251,7 @@ window.JingSiGame = window.JingSiGame || {};
         switch (st.visualType) {
           case "morning_podium": {
             // 晨光講台與柔和地毯（大黑板與布告欄已貼齊北牆，不再於室中央懸空擺設第二面黑板）
-            addBox(g, 2.4, 0.08, 1.8, 0, 0.04, 0.15, 0xfde68a);
+            addBox(g, 2.4, 0.016, 1.8, 0, 0.058, 0.15, 0xfde68a);
             addBox(g, 1.15, 1.02, 0.72, 0, 0.54, -0.42, 0xb98954);
             addBox(g, 1.25, 0.08, 0.82, 0, 1.07, -0.42, 0x9c6234);
             addSphere(g, 0.22, -0.22, 1.26, -0.42, 0xf59e0b);
@@ -1245,14 +1271,18 @@ window.JingSiGame = window.JingSiGame || {};
             break;
           }
           case "study_contest": {
-            addBox(g, 1.8, 0.1, 1.4, 0, 0.05, 0, 0xe0f2fe);
+            // 作業與競賽角：軟墊展桌、雙層獎盃、疊放習作簿與直笛
+            addBox(g, 1.8, 0.016, 1.4, 0, 0.058, 0, 0xe0f2fe);
             addBox(g, 1.3, 0.75, 0.8, 0, 0.4, -0.2, 0xc6935d);
-            addCyl(g, 0.22, 0.12, 0.35, -0.35, 0.95, -0.2, 0xfbbf24);
-            addBox(g, 0.42, 0.18, 0.34, 0.35, 0.87, -0.2, 0x3b82f6);
-            addCyl(g, 0.04, 0.04, 0.6, 0.1, 0.82, 0.05, 0xfff8f0).rotation.z = Math.PI / 2;
+            addBox(g, 0.34, 0.12, 0.34, -0.36, 0.84, -0.22, 0x8d5b34); // 獎盃底座
+            addCyl(g, 0.2, 0.08, 0.3, -0.36, 1.04, -0.22, 0xfbbf24);   // 金色獎盃身
+            addBox(g, 0.42, 0.14, 0.34, 0.34, 0.85, -0.22, 0x3b82f6);  // 藍色作業簿
+            addBox(g, 0.38, 0.08, 0.3, 0.34, 0.96, -0.22, 0xfef08a);   // 黃色作文簿
+            addCyl(g, 0.04, 0.04, 0.6, 0.05, 0.82, 0.05, 0xfff8f0).rotation.z = Math.PI / 2; // 直笛
             break;
           }
           case "lunch_cart": {
+            // 營養午餐區：不鏽鋼配膳推車＋湯鍋、餐桌、雙餐盤與左右長凳
             addBox(g, 2.0, 0.9, 1.1, 0, 0.55, -0.2, 0xcbd5e1, 0.35);
             for (const cx of [-0.55, 0.0, 0.55]) {
               addCyl(g, 0.24, 0.2, 0.28, cx, 1.12, -0.2, 0x94a3b8);
@@ -1260,19 +1290,24 @@ window.JingSiGame = window.JingSiGame || {};
             addBox(g, 1.8, 0.55, 0.75, 0, 0.32, 1.1, 0xdeb887);
             addBox(g, 0.45, 0.05, 0.34, -0.4, 0.63, 1.1, 0xfbbf24);
             addBox(g, 0.45, 0.05, 0.34, 0.4, 0.63, 1.1, 0x4fb872);
+            addBox(g, 0.42, 0.34, 0.7, -1.18, 0.17, 1.1, 0xc6935d);
+            addBox(g, 0.42, 0.34, 0.7, 1.18, 0.17, 1.1, 0xc6935d);
             break;
           }
           case "cleaning_station": {
+            // 整潔服務區：三色分類桶、右側掃把與左側藍色水桶拖把
             for (const [bx, col] of [[-0.85, 0x3b82f6], [0, 0xfbbf24], [0.85, 0x4fb872]]) {
               addBox(g, 0.65, 0.95, 0.65, bx, 0.48, -0.3, col);
               addBox(g, 0.7, 0.1, 0.7, bx, 0.98, -0.3, 0xf8fafc);
             }
             addCyl(g, 0.04, 0.04, 1.4, 1.45, 0.7, -0.2, 0x9c6234);
             addBox(g, 0.36, 0.22, 0.12, 1.45, 0.12, -0.2, 0xe9c46a);
+            addCyl(g, 0.22, 0.18, 0.36, -1.45, 0.18, -0.2, 0x38bdf8);
+            addCyl(g, 0.035, 0.035, 1.35, -1.45, 0.72, -0.2, 0xf8fafc);
             break;
           }
           case "recess_bench": {
-            addBox(g, 2.4, 0.12, 1.8, 0, 0.06, 0, 0xfef3c7);
+            addBox(g, 2.4, 0.016, 1.8, 0, 0.058, 0, 0xfef3c7);
             addBox(g, 1.8, 0.14, 0.65, 0, 0.48, -0.4, 0xc6935d);
             addBox(g, 1.8, 0.48, 0.12, 0, 0.76, -0.7, 0xb98954);
             addBox(g, 0.7, 0.42, 0.55, 0, 0.24, 0.65, 0x60a5fa);
@@ -1288,8 +1323,8 @@ window.JingSiGame = window.JingSiGame || {};
             break;
           }
           case "living_room": {
-            // 沙發朝北面朝電視牆，含左右扶手、彩色抱枕、茶几熱茶組與暖色編織地毯
-            addBox(g, 3.6, 0.05, 3.0, 0, 0.04, 0, 0xfef3c7);
+            // 沙發朝北面朝電視牆，含左右扶手、彩色抱枕、茶几熱茶組與暖色編織地毯（高於地板 0.050，避免 Z-fighting 閃爍）
+            addBox(g, 3.6, 0.016, 3.0, 0, 0.058, 0, 0xfef3c7);
             addBox(g, 2.2, 0.48, 0.88, 0, 0.28, 0.58, 0xf27a66);
             addBox(g, 2.32, 0.52, 0.24, 0, 0.68, 0.92, 0xe0604c);
             addBox(g, 0.24, 0.64, 0.94, -1.12, 0.38, 0.58, 0xe0604c); // 左扶手
@@ -1303,8 +1338,8 @@ window.JingSiGame = window.JingSiGame || {};
             break;
           }
           case "study_room": {
-            // 書房兼臥室中央區域：暖色地毯 + 書桌、座椅、檯燈、聯絡簿鉛筆盒與藍書包
-            addBox(g, 3.8, 0.04, 3.4, -0.25, 0.03, -0.35, 0xe0f2fe);
+            // 書房兼臥室中央區域：暖色地毯（高於地板 0.050，避免閃爍）+ 書桌、座椅、檯燈、聯絡簿鉛筆盒與藍書包
+            addBox(g, 3.8, 0.016, 3.4, -0.25, 0.058, -0.35, 0xe0f2fe);
             // 書桌（位於站點北側，含筆筒、聯絡簿與亮燈檯燈）
             addBox(g, 2.0, 0.72, 0.95, -1.2, 0.4, -1.3, 0xc6935d);
             addBox(g, 0.48, 0.06, 0.34, -1.35, 0.79, -1.25, 0xfffdf4); // 聯絡簿
@@ -1320,13 +1355,14 @@ window.JingSiGame = window.JingSiGame || {};
             break;
           }
           case "dining_room": {
-            // 溫馨餐桌區：暖橘地毯 + 原木圓餐桌、三張餐椅、桌巾湯鍋與水果盤（南側留出通道）
-            addCyl(g, 1.85, 1.85, 0.04, -0.25, 0.03, 0, 0xfef3c7, 24);
+            // 溫馨餐桌區：暖橘地毯（高於地板 0.050，避免閃爍）+ 原木圓餐桌、三張餐椅、桌巾湯鍋與水果盤（南側留出通道）
+            addCyl(g, 1.85, 1.85, 0.016, -0.25, 0.058, 0, 0xfef3c7, 24);
             addCyl(g, 1.05, 1.05, 0.12, -0.25, 0.72, 0, 0xd4a373);
             addCyl(g, 0.18, 0.22, 0.7, -0.25, 0.36, 0, 0x9c6234);
             addCyl(g, 0.42, 0.42, 0.03, -0.25, 0.79, 0, 0xfecdd3); // 圓餐墊
             addCyl(g, 0.2, 0.18, 0.22, -0.35, 0.91, -0.1, 0xf59e0b); // 熱湯鍋
             addSphere(g, 0.13, 0.15, 0.88, 0.15, 0x4fb872);         // 水果籃
+            addCyl(g, 0.09, 0.1, 0.26, 0.22, 0.91, -0.24, 0x16a34a);  // 愛心竹筒撲滿
             // 圍繞餐桌的三張木質餐椅（北、西、東，南側保留走道）
             for (const [cx, cz, ry] of [[-0.25, -1.32, 0], [-1.52, 0, Math.PI / 2], [1.02, 0, -Math.PI / 2]]) {
               const ch = new THREE.Group();
@@ -1419,17 +1455,25 @@ window.JingSiGame = window.JingSiGame || {};
             break;
           }
           case "lotus_growth": {
-            addCyl(g, 1.25, 1.4, 0.24, 0, 0.12, 0, 0xd1fae5, 20);
-            addCyl(g, 0.2, 0.28, 1.2, 0, 0.72, 0, 0x8d5b34);
-            addSphere(g, 0.85, 0, 1.65, 0, 0x4fb872);
+            // 心靈成長樹：雙層玉石底座 + 茂盛多層樹冠與小花 + 樹頂希望結晶
+            addCyl(g, 1.42, 1.56, 0.18, 0, 0.09, 0, 0xd1fae5, 16);
+            addCyl(g, 1.15, 1.25, 0.16, 0, 0.26, 0, 0xa7f3d0, 16);
+            addCyl(g, 0.22, 0.32, 1.35, 0, 0.95, 0, 0x8d5b34);
+            addSphere(g, 0.92, 0, 1.92, 0, 0x3fa35b);
+            addSphere(g, 0.64, -0.58, 1.68, 0.24, 0x4fb872);
+            addSphere(g, 0.64, 0.58, 1.68, 0.22, 0x4fb872);
+            addSphere(g, 0.62, 0, 1.72, -0.48, 0x65c97a);
+            for (const [bx, by, bz] of [[-0.5, 1.95, 0.68], [0.46, 1.85, 0.65], [0, 2.25, 0.62]]) {
+              addSphere(g, 0.11, bx, by, bz, 0xfef08a);
+            }
             const gem = new THREE.Mesh(
               new THREE.OctahedronGeometry(0.32, 0),
-              mat(0x38bdf8, 0.2, { emissive: 0x0284c7, emissiveIntensity: 0.4 })
+              mat(0x38bdf8, 0.2, { emissive: 0x0284c7, emissiveIntensity: 0.45 })
             );
-            gem.position.set(0, 2.75, 0);
+            gem.position.set(0, 3.25, 0);
             g.add(gem);
             this.animatedProps.lotuses.push(gem);
-            labelH = 3.9;
+            labelH = 4.35;
             break;
           }
           default: {
@@ -1812,21 +1856,21 @@ window.JingSiGame = window.JingSiGame || {};
       if (state.activeStation) {
         this.stationRing.visible = true;
         this.stationRing.material.color.setHex(0xf7b838);
-        this.stationRing.position.set(state.activeStation.x * S, 0.08, state.activeStation.y * S);
+        this.stationRing.position.set(state.activeStation.x * S, 0.095, state.activeStation.y * S);
         const s = 1 + Math.sin(time * 3.5) * 0.05;
         this.stationRing.scale.set(s, s, 1);
         this.approachRing.visible = false;
       } else if (state.nearRecycleStation && RECYCLE_STATION) {
         this.stationRing.visible = true;
         this.stationRing.material.color.setHex(0x10b981);
-        this.stationRing.position.set(RECYCLE_STATION.x * S, 0.08, RECYCLE_STATION.y * S);
+        this.stationRing.position.set(RECYCLE_STATION.x * S, 0.095, RECYCLE_STATION.y * S);
         const s = 1 + Math.sin(time * 3.5) * 0.05;
         this.stationRing.scale.set(s, s, 1);
         this.approachRing.visible = false;
       } else if (nearestApproaching) {
         this.stationRing.visible = false;
         this.approachRing.visible = true;
-        this.approachRing.position.set(nearestApproaching.x * S, 0.07, nearestApproaching.y * S);
+        this.approachRing.position.set(nearestApproaching.x * S, 0.088, nearestApproaching.y * S);
         const s = 1 + Math.sin(time * 4) * 0.06;
         this.approachRing.scale.set(s, s, 1);
       } else if (
@@ -1835,7 +1879,7 @@ window.JingSiGame = window.JingSiGame || {};
       ) {
         this.stationRing.visible = false;
         this.approachRing.visible = true;
-        this.approachRing.position.set(RECYCLE_STATION.x * S, 0.07, RECYCLE_STATION.y * S);
+        this.approachRing.position.set(RECYCLE_STATION.x * S, 0.088, RECYCLE_STATION.y * S);
         const s = 1 + Math.sin(time * 4) * 0.06;
         this.approachRing.scale.set(s, s, 1);
       } else {
@@ -1845,7 +1889,7 @@ window.JingSiGame = window.JingSiGame || {};
 
       if (state.moveTarget) {
         this.targetMarker.visible = true;
-        this.targetMarker.position.set(state.moveTarget.x * S, 0.07, state.moveTarget.y * S);
+        this.targetMarker.position.set(state.moveTarget.x * S, 0.086, state.moveTarget.y * S);
         const ts = 1 + Math.sin(time * 8) * 0.15;
         this.targetMarker.scale.set(ts, ts, 1);
       } else {

@@ -913,18 +913,18 @@
 
         ctx.font = "900 10px 'Zen Maru Gothic', 'Noto Sans TC', sans-serif";
         const shortLabels = {
-          "morning-circle": "晨光公約",
-          "classroom-learning": "課堂發表",
-          "exam-contest": "考試競賽",
+          "morning-circle": "晨光時間",
+          "classroom-learning": "課堂學習",
+          "exam-contest": "作業競賽",
           "school-lunch": "營養午餐",
-          "cleaning-duty": "打掃環保",
+          "cleaning-duty": "整潔服務",
           "home-living": "客廳親子",
-          "home-study": "書房作息",
-          "home-dining": "餐桌惜福",
+          "home-study": "書房臥室",
+          "home-dining": "餐桌廚房",
           "nature-park": "自然公園",
           "community-shop": "環保商店",
-          "mind-anger": "情緒轉折",
-          "mind-doubt": "自我突破"
+          "mind-anger": "心靈蓮花亭",
+          "mind-doubt": "心靈成長樹"
         };
         const shortName = shortLabels[st.id] || st.name.slice(0, 4);
         const tw = ctx.measureText(shortName).width + 10;
