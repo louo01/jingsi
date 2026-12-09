@@ -416,13 +416,10 @@ window.JingSiGame = window.JingSiGame || {};
     headGroup.add(hair);
 
     if (npc.hatType === "lotus") {
-      // 靜思小天使：頭頂柔和金色光環與粉白蓮花飾
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 8, 24), mat(0xfbbf24, 0.3));
-      halo.rotation.x = Math.PI / 2;
-      halo.position.set(0, 0.72, 0);
+      // 靜思小天使：頭頂粉嫩小蓮花髮飾（不加光環）
       const lotusCenter = makeSphere(0.11, 0xf472b6, 0.5);
-      lotusCenter.position.set(0, 0.58, 0.05);
-      headGroup.add(halo, lotusCenter);
+      lotusCenter.position.set(0, 0.56, 0.06);
+      headGroup.add(lotusCenter);
     } else if (npc.hatType === "glasses") {
       for (const sx of [-0.18, 0.18]) {
         const rim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.02, 8, 16), mat(0x334155, 0.3));
