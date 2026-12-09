@@ -920,22 +920,123 @@ window.JingSiGame = window.JingSiGame || {};
         addBox(this.scene, seg.w * S + 0.06, 0.85, seg.h * S + 0.06, wx, 0.43, wz, isOuter ? 0xe07a5f : 0xd4a373, 0.75);
       }
 
-      // 家庭小屋玻璃窗與窗簾、前院郵筒與信箱盆栽
+      // 家庭小屋玻璃窗、窗台花箱與前院郵筒、迎賓花盆
       for (const wx of [2080, 2560]) {
         addBox(this.scene, 2.3, 1.15, 0.7, wx * S, 1.68, 868 * S, 0xfffdf4);
         addBox(this.scene, 2.0, 0.88, 0.76, wx * S, 1.68, 868 * S, 0xbae6fd, 0.2);
+        addBox(this.scene, 2.2, 0.28, 0.44, wx * S, 0.94, 882 * S, 0xb98954, 0.75);
+        for (const fx of [-0.65, 0, 0.65]) {
+          addSphere(this.scene, 0.17, wx * S + fx, 1.15, 883 * S, fx === 0 ? 0xfbbf24 : 0xf472b6);
+        }
       }
-      // 居家小郵筒
+      // 居家小郵筒與前院迎賓盆栽
       addCyl(this.scene, 0.07, 0.08, 0.95, 2170 * S, 0.48, 910 * S, 0x8d5b34);
       addBox(this.scene, 0.42, 0.34, 0.56, 2170 * S, 1.02, 910 * S, 0xef4444);
+      for (const px of [2125, 2510]) {
+        addCyl(this.scene, 0.3, 0.22, 0.4, px * S, 0.2, 902 * S, 0xd97706);
+        addSphere(this.scene, 0.36, px * S, 0.56, 902 * S, 0x4fb872);
+        addSphere(this.scene, 0.16, px * S + 0.14, 0.76, 905 * S, 0xf472b6);
+      }
 
-      // 客廳電視櫃與掛畫（緊靠北牆）、餐廳靠牆角落小冰箱
+      // 客廳溫馨布置：電視櫃＋家庭合照牆框＋角落立燈植栽＋西牆展示書櫃
       addBox(this.scene, 2.1, 0.52, 0.6, 2120 * S, 0.28, 198 * S, 0x8d5b34);
       addBox(this.scene, 1.5, 0.92, 0.14, 2120 * S, 1.02, 194 * S, 0x1e293b);
       addBox(this.scene, 1.32, 0.76, 0.16, 2120 * S, 1.02, 195 * S, 0x60a5fa);
+      // 北牆溫馨家庭合照與掛飾
+      for (const [fx, col] of [[2045, 0xfde68a], [2195, 0xfbcfe8]]) {
+        addBox(this.scene, 0.85, 0.68, 0.1, fx * S, 1.52, 186 * S, 0x9c6234);
+        addBox(this.scene, 0.68, 0.52, 0.12, fx * S, 1.52, 187 * S, col);
+      }
+      // 客廳西北角落地暖燈與大葉盆栽
+      addCyl(this.scene, 0.26, 0.2, 0.38, 1984 * S, 0.2, 206 * S, 0xd97706);
+      addSphere(this.scene, 0.38, 1984 * S, 0.62, 206 * S, 0x4fb872);
+      addCyl(this.scene, 0.18, 0.22, 0.08, 2010 * S, 0.04, 204 * S, 0x8d5b34);
+      addCyl(this.scene, 0.04, 0.04, 1.55, 2010 * S, 0.82, 204 * S, 0x9c6234);
+      addCyl(this.scene, 0.2, 0.32, 0.36, 2010 * S, 1.65, 204 * S, 0xfef08a);
+      // 客廳西牆居家展示櫃
+      const livingCabinet = new THREE.Group();
+      livingCabinet.position.set(1982 * S, 0, 340 * S);
+      addBox(livingCabinet, 0.56, 1.45, 2.2, 0, 0.72, 0, 0x8d5b34);
+      addBox(livingCabinet, 0.44, 0.28, 0.55, 0.08, 1.1, -0.5, 0xfbbf24);
+      addBox(livingCabinet, 0.44, 0.28, 0.55, 0.08, 1.1, 0.45, 0x60a5fa);
+      addSphere(livingCabinet, 0.18, 0, 1.6, 0, 0x4fb872);
+      this.scene.add(livingCabinet);
+
+      // 書房兼臥室靠牆家具：北牆大書櫃與作息表
+      const studyShelf = new THREE.Group();
+      studyShelf.position.set(2425 * S, 0, 198 * S);
+      addBox(studyShelf, 2.2, 1.75, 0.52, 0, 0.88, 0, 0x8d5b34);
+      for (const sy of [0.42, 0.92, 1.4]) {
+        addBox(studyShelf, 0.58, 0.26, 0.42, -0.66, sy, 0.06, 0x3b82f6);
+        addBox(studyShelf, 0.56, 0.26, 0.42, 0.0, sy, 0.06, 0xf59e0b);
+        addBox(studyShelf, 0.58, 0.26, 0.42, 0.66, sy, 0.06, 0x10b981);
+      }
+      this.scene.add(studyShelf);
+      // 北牆個人作息表／軟木佈告欄
+      addBox(this.scene, 1.65, 1.0, 0.12, 2535 * S, 1.5, 187 * S, 0xb98954);
+      addBox(this.scene, 1.45, 0.8, 0.14, 2535 * S, 1.5, 188 * S, 0xfef3c7);
+      addBox(this.scene, 0.5, 0.28, 0.16, 2515 * S, 1.62, 189 * S, 0x93c5fd);
+      addBox(this.scene, 0.5, 0.28, 0.16, 2555 * S, 1.4, 189 * S, 0xfca5a5);
+
+      // 東牆溫馨單人床（靠東牆朝西，含床頭板、枕頭與水藍棉被）
+      const bedGroup = new THREE.Group();
+      bedGroup.position.set(2624 * S, 0, 320 * S);
+      addBox(bedGroup, 3.6, 0.42, 2.45, 0, 0.24, 0, 0xc6935d);      // 床架
+      addBox(bedGroup, 0.2, 1.15, 2.5, 1.72, 0.58, 0, 0x8d5b34);    // 東側床頭板
+      addBox(bedGroup, 3.35, 0.22, 2.28, -0.05, 0.52, 0, 0xfffdf6); // 床墊
+      addBox(bedGroup, 2.25, 0.26, 2.34, -0.58, 0.56, 0, 0x7dd3fc); // 折整齊的水藍棉被
+      addBox(bedGroup, 0.68, 0.18, 1.1, 1.18, 0.68, 0, 0xffffff);   // 蓬鬆枕頭
+      addSphere(bedGroup, 0.16, 1.05, 0.72, -0.65, 0xfef08a);       // 床角小抱枕
+      this.scene.add(bedGroup);
+
+      // 床頭櫃與小鬧鐘（緊靠東牆位於床頭北側）
+      const nightstand = new THREE.Group();
+      nightstand.position.set(2652 * S, 0, 246 * S);
+      addBox(nightstand, 0.88, 0.62, 0.88, 0, 0.31, 0, 0xb98954);
+      addCyl(nightstand, 0.16, 0.16, 0.12, -0.1, 0.74, 0.08, 0xef4444).rotation.z = Math.PI / 2; // 小鬧鐘
+      addSphere(nightstand, 0.11, -0.1, 0.88, 0.08, 0xfef08a);
+      addCyl(nightstand, 0.06, 0.1, 0.24, 0.16, 0.74, -0.15, 0xfbbf24); // 床頭小夜燈
+      addSphere(nightstand, 0.14, 0.16, 0.9, -0.15, 0xfef08a);
+      this.scene.add(nightstand);
+
+      // 東南角小衣櫃（靠東牆擺放）
+      const wardrobe = new THREE.Group();
+      wardrobe.position.set(2654 * S, 0, 445 * S);
+      addBox(wardrobe, 0.95, 1.95, 2.0, 0, 0.98, 0, 0xb98954);
+      addBox(wardrobe, 0.06, 1.75, 0.9, -0.48, 0.98, -0.48, 0xdeb887);
+      addBox(wardrobe, 0.06, 1.75, 0.9, -0.48, 0.98, 0.48, 0xdeb887);
+      addSphere(wardrobe, 0.05, -0.52, 0.98, -0.12, 0xfbbf24);
+      addSphere(wardrobe, 0.05, -0.52, 0.98, 0.12, 0xfbbf24);
+      this.scene.add(wardrobe);
+
+      // 廚房料理台、水槽、瓦斯爐與水壺（緊靠隔間牆與冰箱相連）
+      const kitchenCounter = new THREE.Group();
+      kitchenCounter.position.set(2592 * S, 0, 558 * S);
+      addBox(kitchenCounter, 3.2, 0.82, 0.95, 0, 0.41, 0, 0x76b893);
+      addBox(kitchenCounter, 3.3, 0.1, 1.04, 0, 0.86, 0, 0xfffdf6);
+      addBox(kitchenCounter, 0.85, 0.06, 0.62, -0.75, 0.92, 0, 0xe2e8f0); // 洗碗槽
+      addCyl(kitchenCounter, 0.04, 0.05, 0.3, -0.75, 1.06, -0.28, 0x94a3b8); // 水龍頭
+      addBox(kitchenCounter, 0.95, 0.06, 0.62, 0.75, 0.92, 0, 0x334155);  // 爐台
+      addCyl(kitchenCounter, 0.22, 0.24, 0.24, 0.58, 1.07, 0.05, 0xfbbf24); // 黃色茶壺
+      this.scene.add(kitchenCounter);
+
       // 餐廳冰箱（靠東北牆角擺放）
       addBox(this.scene, 0.95, 1.95, 0.9, 2654 * S, 0.98, 560 * S, 0xf8fafc, 0.35);
       addBox(this.scene, 0.98, 0.06, 0.92, 2654 * S, 1.15, 560 * S, 0x94a3b8);
+
+      // 家庭溫馨琴房角落（直立木鋼琴與琴椅，位於西南區北牆邊）
+      const pianoGroup = new THREE.Group();
+      pianoGroup.position.set(2025 * S, 0, 562 * S);
+      addBox(pianoGroup, 2.2, 1.45, 0.78, 0, 0.73, -0.1, 0x6b3e26);
+      addBox(pianoGroup, 2.15, 0.14, 0.45, 0, 0.84, 0.32, 0xfffdf6); // 琴鍵蓋
+      addBox(pianoGroup, 1.1, 0.45, 0.48, 0, 0.23, 0.85, 0x8d5b34);  // 琴椅
+      this.scene.add(pianoGroup);
+
+      // 玄關迎賓鞋櫃穿鞋凳與傘桶（大門左右兩側）
+      addBox(this.scene, 1.8, 0.5, 0.65, 2170 * S, 0.25, 836 * S, 0xc6935d);
+      addBox(this.scene, 1.65, 0.1, 0.56, 2170 * S, 0.54, 836 * S, 0xfde68a);
+      addCyl(this.scene, 0.2, 0.18, 0.52, 2455 * S, 0.26, 838 * S, 0x2a9d8f);
+      addCyl(this.scene, 0.03, 0.03, 0.75, 2452 * S, 0.58, 838 * S, 0xf27a66);
 
       // 溫暖的家寬敞朝南正門（迎賓地墊 + 門廊燈柱 + 醒目招牌）
       addBox(this.scene, 6.6, 0.055, 2.2, 2320 * S, 0.03, 895 * S, 0xf27a66);
@@ -1187,28 +1288,54 @@ window.JingSiGame = window.JingSiGame || {};
             break;
           }
           case "living_room": {
-            // 沙發朝北面朝電視牆，茶几置於沙發與電視之間
-            addBox(g, 2.8, 0.06, 2.4, 0, 0.05, 0, 0xfde68a);
-            addBox(g, 2.2, 0.5, 0.88, 0, 0.3, 0.58, 0xf27a66);
-            addBox(g, 2.2, 0.52, 0.24, 0, 0.68, 0.92, 0xe0604c);
-            addBox(g, 1.1, 0.36, 0.65, 0, 0.22, -0.48, 0x9c6234);
-            addSphere(g, 0.18, 0, 0.52, -0.48, 0x4fb872);
+            // 沙發朝北面朝電視牆，含左右扶手、彩色抱枕、茶几熱茶組與暖色編織地毯
+            addBox(g, 3.6, 0.05, 3.0, 0, 0.04, 0, 0xfef3c7);
+            addBox(g, 2.2, 0.48, 0.88, 0, 0.28, 0.58, 0xf27a66);
+            addBox(g, 2.32, 0.52, 0.24, 0, 0.68, 0.92, 0xe0604c);
+            addBox(g, 0.24, 0.64, 0.94, -1.12, 0.38, 0.58, 0xe0604c); // 左扶手
+            addBox(g, 0.24, 0.64, 0.94, 1.12, 0.38, 0.58, 0xe0604c);  // 右扶手
+            addSphere(g, 0.18, -0.68, 0.62, 0.62, 0xfef08a);          // 暖黃抱枕
+            addSphere(g, 0.18, 0.68, 0.62, 0.62, 0x93c5fd);           // 天藍抱枕
+            // 茶几與小花盆、溫熱茶壺組
+            addBox(g, 1.25, 0.36, 0.72, 0, 0.22, -0.48, 0x9c6234);
+            addCyl(g, 0.14, 0.16, 0.2, -0.24, 0.5, -0.48, 0xfbbf24);
+            addSphere(g, 0.16, 0.26, 0.5, -0.48, 0x4fb872);
             break;
           }
           case "study_room": {
-            addBox(g, 1.8, 0.75, 0.9, 0, 0.42, -0.4, 0xc6935d);
-            addBox(g, 0.45, 0.5, 0.3, -0.55, 1.05, -0.4, 0x3b82f6);
-            addCyl(g, 0.05, 0.14, 0.45, 0.55, 1.0, -0.5, 0xfbbf24);
-            addSphere(g, 0.2, 0.55, 1.25, -0.5, 0xfef08a);
-            addBox(g, 1.3, 1.6, 0.45, -1.35, 0.85, -0.6, 0x8d5b34);
+            // 書房兼臥室中央區域：暖色地毯 + 書桌、座椅、檯燈、聯絡簿鉛筆盒與藍書包
+            addBox(g, 3.8, 0.04, 3.4, -0.25, 0.03, -0.35, 0xe0f2fe);
+            // 書桌（位於站點北側，含筆筒、聯絡簿與亮燈檯燈）
+            addBox(g, 2.0, 0.72, 0.95, -1.2, 0.4, -1.3, 0xc6935d);
+            addBox(g, 0.48, 0.06, 0.34, -1.35, 0.79, -1.25, 0xfffdf4); // 聯絡簿
+            addBox(g, 0.32, 0.08, 0.16, -0.82, 0.8, -1.15, 0x3b82f6);  // 鉛筆盒
+            addCyl(g, 0.05, 0.13, 0.42, -0.5, 0.96, -1.45, 0xfbbf24);  // 檯燈座
+            addSphere(g, 0.18, -0.5, 1.2, -1.45, 0xfef08a);            // 暖黃檯燈罩
+            // 藍書包（靠書桌旁整齊擺放）
+            addBox(g, 0.44, 0.48, 0.26, -2.42, 0.26, -1.25, 0x3b82f6);
+            addBox(g, 0.4, 0.18, 0.06, -2.42, 0.4, -1.1, 0xdbeafe);
+            // 書桌前藍墊木椅
+            addBox(g, 0.56, 0.08, 0.5, -1.2, 0.44, -0.52, 0x60a5fa);
+            addBox(g, 0.56, 0.44, 0.08, -1.2, 0.68, -0.3, 0x3b82f6);
             break;
           }
           case "dining_room": {
-            addCyl(g, 1.05, 1.05, 0.12, -0.3, 0.72, 0, 0xd4a373);
-            addCyl(g, 0.18, 0.22, 0.7, -0.3, 0.36, 0, 0x9c6234);
-            addCyl(g, 0.16, 0.16, 0.42, -0.3, 0.98, 0, 0x4fb872);
-            addBox(g, 1.0, 0.75, 0.75, 1.35, 0.38, -0.4, 0xf8fafc);
-            addCyl(g, 0.06, 0.06, 0.35, 1.35, 0.92, -0.65, 0x94a3b8);
+            // 溫馨餐桌區：暖橘地毯 + 原木圓餐桌、三張餐椅、桌巾湯鍋與水果盤（南側留出通道）
+            addCyl(g, 1.85, 1.85, 0.04, -0.25, 0.03, 0, 0xfef3c7, 24);
+            addCyl(g, 1.05, 1.05, 0.12, -0.25, 0.72, 0, 0xd4a373);
+            addCyl(g, 0.18, 0.22, 0.7, -0.25, 0.36, 0, 0x9c6234);
+            addCyl(g, 0.42, 0.42, 0.03, -0.25, 0.79, 0, 0xfecdd3); // 圓餐墊
+            addCyl(g, 0.2, 0.18, 0.22, -0.35, 0.91, -0.1, 0xf59e0b); // 熱湯鍋
+            addSphere(g, 0.13, 0.15, 0.88, 0.15, 0x4fb872);         // 水果籃
+            // 圍繞餐桌的三張木質餐椅（北、西、東，南側保留走道）
+            for (const [cx, cz, ry] of [[-0.25, -1.32, 0], [-1.52, 0, Math.PI / 2], [1.02, 0, -Math.PI / 2]]) {
+              const ch = new THREE.Group();
+              ch.position.set(cx, 0, cz);
+              ch.rotation.y = ry;
+              addBox(ch, 0.5, 0.08, 0.48, 0, 0.44, 0, 0xc6935d);
+              addBox(ch, 0.5, 0.42, 0.08, 0, 0.68, -0.2, 0x8d5b34);
+              g.add(ch);
+            }
             break;
           }
           case "nature_park": {
@@ -1239,17 +1366,56 @@ window.JingSiGame = window.JingSiGame || {};
             break;
           }
           case "lotus_anger": {
-            addCyl(g, 1.3, 1.45, 0.25, 0, 0.12, 0, 0xfef3c7, 20);
+            // 心靈蓮花亭：兩層石階底座 + 四角木柱與休憩長凳 + 雙層飛簷涼亭屋頂 + 蓮花寶頂
+            addCyl(g, 1.55, 1.72, 0.2, 0, 0.1, 0, 0xf5e6c8, 8);
+            addCyl(g, 1.35, 1.45, 0.16, 0, 0.26, 0, 0xfef3c7, 8);
+            // 四角亭柱與橫樑
+            for (const [px, pz] of [[-1.02, -1.02], [1.02, -1.02], [-1.02, 1.02], [1.02, 1.02]]) {
+              addCyl(g, 0.08, 0.1, 0.18, px, 0.42, pz, 0xd6d3d1, 10);
+              addCyl(g, 0.075, 0.085, 2.05, px, 1.45, pz, 0x8d5b34, 12);
+            }
+            addBox(g, 2.18, 0.12, 0.12, 0, 2.38, -1.02, 0x9c6234);
+            addBox(g, 2.18, 0.12, 0.12, 0, 2.38, 1.02, 0x9c6234);
+            addBox(g, 0.12, 0.12, 2.18, -1.02, 2.38, 0, 0x9c6234);
+            addBox(g, 0.12, 0.12, 2.18, 1.02, 2.38, 0, 0x9c6234);
+            // 亭內左右小木凳與中央靜心蓮花座
+            addBox(g, 0.34, 0.24, 1.2, -0.96, 0.44, 0, 0xc6935d);
+            addBox(g, 0.34, 0.24, 1.2, 0.96, 0.44, 0, 0xc6935d);
+            addCyl(g, 0.34, 0.42, 0.36, 0, 0.5, 0, 0xe7d3ad, 14);
+            // 雙層六角涼亭屋頂
+            const roofLower = new THREE.Mesh(new THREE.ConeGeometry(2.15, 0.72, 6), mat(0xd96b4e, 0.72));
+            roofLower.position.y = 2.74;
+            roofLower.castShadow = true;
+            const roofTrim = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 2.16, 0.08, 6), mat(0xfef3c7, 0.65));
+            roofTrim.position.y = 2.41;
+            const roofUpper = new THREE.Mesh(new THREE.ConeGeometry(1.32, 0.76, 6), mat(0xe07a5f, 0.68));
+            roofUpper.position.y = 3.24;
+            roofUpper.castShadow = true;
+            g.add(roofLower, roofTrim, roofUpper);
+
+            // 亭內靜心旋轉粉蓮 + 亭頂金色蓮花寶頂
             const lotus = new THREE.Group();
-            lotus.position.set(0, 1.15, 0);
+            lotus.position.set(0, 0.95, 0);
             for (let i = 0; i < 6; i++) {
               const ang = (i * Math.PI * 2) / 6;
-              const petal = addSphere(lotus, 0.28, Math.cos(ang) * 0.34, 0, Math.sin(ang) * 0.34, 0xf472b6);
+              const petal = addSphere(lotus, 0.22, Math.cos(ang) * 0.26, 0, Math.sin(ang) * 0.26, 0xf472b6);
               petal.scale.set(0.7, 1.15, 0.7);
             }
-            addSphere(lotus, 0.22, 0, 0.12, 0, 0xfbbf24);
+            addSphere(lotus, 0.17, 0, 0.1, 0, 0xfbbf24);
             g.add(lotus);
             this.animatedProps.lotuses.push(lotus);
+
+            const finial = new THREE.Group();
+            finial.position.set(0, 3.74, 0);
+            for (let i = 0; i < 6; i++) {
+              const ang = (i * Math.PI * 2) / 6;
+              const fp = addSphere(finial, 0.13, Math.cos(ang) * 0.16, 0, Math.sin(ang) * 0.16, 0xf472b6);
+              fp.scale.set(0.7, 1.2, 0.7);
+            }
+            addSphere(finial, 0.12, 0, 0.1, 0, 0xfbbf24);
+            g.add(finial);
+            this.animatedProps.lotuses.push(finial);
+            labelH = 4.45;
             break;
           }
           case "lotus_growth": {
