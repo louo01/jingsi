@@ -249,13 +249,13 @@ window.JingSiGame = window.JingSiGame || {};
         this.scene.add(curbRing, padMesh);
       });
 
-      // 商店門前磚石廣場（連接商店大門與步道）
+      // 商店門前磚石廣場（連接商店大門與步道，低於圓形石板平台避免遮擋）
       const shopApronTex = Textures3D.createStonePathTexture(5, 2.5);
       const shopApron = new THREE.Mesh(
-        new THREE.BoxGeometry(16.4, 0.04, 6.2),
+        new THREE.BoxGeometry(16.4, 0.03, 6.2),
         new THREE.MeshStandardMaterial({ map: shopApronTex, roughness: 0.84 })
       );
-      shopApron.position.set(490 * S, 0.02, 1495 * S);
+      shopApron.position.set(490 * S, 0.015, 1495 * S);
       shopApron.receiveShadow = true;
       this.scene.add(shopApron);
 
@@ -319,39 +319,82 @@ window.JingSiGame = window.JingSiGame || {};
       trackInner.position.set(pgX, 0.024, pgZ);
       trackInner.receiveShadow = true;
 
-      // 內場球場白線與中圈
-      const fieldBox = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.52, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-      fieldBox.rotation.x = -Math.PI / 2;
-      fieldBox.position.set(pgX, 0.05, pgZ);
+      this.scene.add(trackOuter, trackLane, trackInner);
 
-      this.scene.add(trackOuter, trackLane, trackInner, fieldBox);
+      // 操場內場專屬硬化籃球場（位於草皮內場中央 x: 1515..1665, y: 370..570，完全避開紅土跑道）
+      const courtGroup = new THREE.Group();
+      courtGroup.position.set(pgX, 0, pgZ);
+      const courtApron = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.016, 8.6), mat(0xcbd5e1, 0.86));
+      courtApron.position.set(0, 0.056, 0);
+      courtApron.receiveShadow = true;
+      const courtSurface = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.018, 7.8), mat(0x3b82a6, 0.82));
+      courtSurface.position.set(0, 0.060, 0);
+      courtSurface.receiveShadow = true;
+      courtGroup.add(courtApron, courtSurface);
 
-      // 操場練習腳踏車小道具
+      // 籃球場白色邊線、中線、中圈與禁區框線
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xfffdf6, side: THREE.DoubleSide });
+      const addCourtLine = (w, d, lx, lz) => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineMat);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(lx, 0.071, lz);
+        courtGroup.add(line);
+      };
+      addCourtLine(5.6, 0.09, 0, -3.75); // 北底線
+      addCourtLine(5.6, 0.09, 0, 3.75);  // 南底線
+      addCourtLine(0.09, 7.58, -2.8, 0); // 西邊線
+      addCourtLine(0.09, 7.58, 2.8, 0);  // 東邊線
+      addCourtLine(5.6, 0.09, 0, 0);     // 中場線
+      const centerCircle = new THREE.Mesh(new THREE.RingGeometry(0.82, 0.91, 28), lineMat);
+      centerCircle.rotation.x = -Math.PI / 2;
+      centerCircle.position.set(0, 0.072, 0);
+      courtGroup.add(centerCircle);
+      // 兩端禁區罰球圈
+      for (const kz of [-2.8, 2.8]) {
+        const sign = kz < 0 ? 1 : -1;
+        addCourtLine(1.8, 0.08, 0, kz + sign * 0.95);
+        addCourtLine(0.08, 1.9, -0.9, kz);
+        addCourtLine(0.08, 1.9, 0.9, kz);
+      }
+      // 場上籃球
+      addSphere(courtGroup, 0.16, -1.1, 0.22, -0.7, 0xea580c);
+      this.scene.add(courtGroup);
+
+      // 操場雙向籃球架（精準設於籃球場南北底線外緣，遠離紅土跑道）
+      const buildHoop = (hx, hz, rotY) => {
+        const hoop = new THREE.Group();
+        hoop.position.set(hx * S, 0, hz * S);
+        hoop.rotation.y = rotY;
+        addBox(hoop, 0.42, 0.14, 0.42, 0, 0.07, -0.32, 0x64748b);
+        addCyl(hoop, 0.1, 0.12, 2.7, 0, 1.35, -0.32, 0x334155);
+        addBox(hoop, 1.45, 0.96, 0.09, 0, 2.58, 0, 0xffffff);
+        addBox(hoop, 0.82, 0.56, 0.11, 0, 2.53, 0.01, 0xef4444);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.04, 8, 16), mat(0xf97316));
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(0, 2.3, 0.34);
+        hoop.add(rim);
+        this.scene.add(hoop);
+      };
+      buildHoop(1590, 368, 0);
+      buildHoop(1590, 572, Math.PI);
+
+      // 操場西南側腳踏車停放區（位於跑道外側草坪邊，附車架與座墊，不阻擋球場與跑道）
       const bikeGroup = new THREE.Group();
-      bikeGroup.position.set(1600 * S, 0, 360 * S);
+      bikeGroup.position.set(1360 * S, 0, 745 * S);
+      addBox(bikeGroup, 1.65, 0.05, 0.85, 0, 0.025, 0, 0xd6d3d1);
+      addBox(bikeGroup, 1.35, 0.08, 0.08, 0, 0.14, -0.26, 0x64748b);
       for (const wx of [-0.45, 0.45]) {
         const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.05, 8, 18), mat(0x334155));
         wheel.position.set(wx, 0.3, 0);
         bikeGroup.add(wheel);
       }
       addBox(bikeGroup, 0.95, 0.08, 0.08, 0, 0.48, 0, 0x3b82f6);
+      addBox(bikeGroup, 0.24, 0.08, 0.16, -0.24, 0.64, 0, 0x1e293b);
       addBox(bikeGroup, 0.08, 0.45, 0.08, 0.36, 0.65, 0, 0x94a3b8);
       addBox(bikeGroup, 0.08, 0.08, 0.48, 0.36, 0.86, 0, 0x1e293b);
       this.scene.add(bikeGroup);
 
-      // 操場籃球架（北側內場邊緣）
-      const hoop = new THREE.Group();
-      hoop.position.set(1595 * S, 0, 295 * S);
-      addCyl(hoop, 0.1, 0.12, 2.7, 0, 1.35, -0.3, 0x334155);
-      addBox(hoop, 1.5, 1.0, 0.1, 0, 2.6, 0, 0xffffff);
-      addBox(hoop, 0.85, 0.6, 0.12, 0, 2.55, 0.01, 0xef4444);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 8, 16), mat(0xf97316));
-      rim.rotation.x = Math.PI / 2;
-      rim.position.set(0, 2.32, 0.34);
-      hoop.add(rim);
-      this.scene.add(hoop);
-
-      // 操場觀眾木看台長椅 + 雙槓體能架（東側草地邊）
+      // 操場觀眾木看台長椅 + 單槓體能架與安全軟墊（跑道外側安全距離）
       for (const bz of [380, 560]) {
         const stand = new THREE.Group();
         stand.position.set(1820 * S, 0, bz * S);
@@ -361,15 +404,16 @@ window.JingSiGame = window.JingSiGame || {};
       }
       const bars = new THREE.Group();
       bars.position.set(1395 * S, 0, 225 * S);
+      addBox(bars, 2.5, 0.06, 1.35, 0, 0.03, 0, 0xfde68a);
       for (const px of [-0.9, 0.9]) {
         addCyl(bars, 0.06, 0.06, 1.65, px, 0.82, 0, 0x2563eb);
       }
       addCyl(bars, 0.045, 0.045, 1.9, 0, 1.6, 0, 0xf59e0b).rotation.z = Math.PI / 2;
       this.scene.add(bars);
 
-      // ===== 保健室佈置（學校東南角：病床、床頭櫃、屏風、身高視力表、候診椅） =====
+      // ===== 保健室佈置（學校東南角：靠東牆病床、床頭櫃、屏風、掛牆十字藥櫃、候診椅） =====
       const nurseDecor = new THREE.Group();
-      nurseDecor.position.set(1170 * S, 0, 680 * S);
+      nurseDecor.position.set(1175 * S, 0, 650 * S);
       addBox(nurseDecor, 2.0, 0.5, 1.2, 0, 0.3, 0, 0xffffff);
       addBox(nurseDecor, 1.2, 0.14, 1.15, 0.32, 0.56, 0, 0xbae6fd);
       addBox(nurseDecor, 0.42, 0.18, 0.95, -0.7, 0.62, 0, 0x93c5fd);
@@ -377,17 +421,17 @@ window.JingSiGame = window.JingSiGame || {};
       addBox(nurseDecor, 0.12, 1.75, 1.7, -1.65, 0.9, 0.1, 0xa7f3d0);
       addBox(nurseDecor, 0.16, 1.85, 0.1, -1.65, 0.92, -0.75, 0x94a3b8);
       addBox(nurseDecor, 0.16, 1.85, 0.1, -1.65, 0.92, 0.95, 0x94a3b8);
-      // 十字藥櫃標誌
-      addBox(nurseDecor, 0.85, 0.85, 0.18, 0.4, 1.35, -0.9, 0xffffff);
-      addBox(nurseDecor, 0.5, 0.14, 0.22, 0.4, 1.35, -0.88, 0xef4444);
-      addBox(nurseDecor, 0.14, 0.5, 0.22, 0.4, 1.35, -0.88, 0xef4444);
+      // 掛於東側內牆的十字藥櫃標誌（不再懸空於室中央）
+      addBox(nurseDecor, 0.2, 0.85, 0.85, 2.25, 1.35, -0.2, 0xffffff);
+      addBox(nurseDecor, 0.24, 0.14, 0.5, 2.23, 1.35, -0.2, 0xef4444);
+      addBox(nurseDecor, 0.24, 0.5, 0.14, 2.23, 1.35, -0.2, 0xef4444);
       // 候診小木椅與綠植
       addBox(nurseDecor, 1.3, 0.42, 0.55, -0.2, 0.24, 1.45, 0x60a5fa);
       addCyl(nurseDecor, 0.24, 0.18, 0.35, 1.35, 0.2, 1.1, 0xd97706);
       addSphere(nurseDecor, 0.32, 1.35, 0.55, 1.1, 0x4fb872);
       this.scene.add(nurseDecor);
 
-      // ===== 自然公園生態小池塘 + 荷葉蓮花 + 木棧橋扶手 + 石燈籠與涼亭 =====
+      // ===== 自然公園生態小池塘 + 荷葉蓮花 + 木棧橋觀景台扶手 + 石燈籠與涼亭 =====
       const pondX = 2470 * S;
       const pondZ = 1710 * S;
       const shore = new THREE.Mesh(new THREE.CylinderGeometry(5.0, 5.2, 0.032, 28), mat(0xebdab4, 0.95));
@@ -402,8 +446,8 @@ window.JingSiGame = window.JingSiGame || {};
       pond.position.set(pondX, 0.02, pondZ);
       this.scene.add(shore, pond);
 
-      // 池塘荷葉與粉紅蓮花
-      for (const [lx, lz, hasBloom] of [[2420, 1665, true], [2530, 1675, false], [2445, 1765, true], [2540, 1750, false]]) {
+      // 池塘荷葉與粉紅蓮花（全部置於開闊水面，不穿模木棧橋）
+      for (const [lx, lz, hasBloom] of [[2485, 1650, true], [2540, 1675, false], [2445, 1765, true], [2540, 1750, false]]) {
         const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 14), mat(0x22c55e));
         pad.position.set(lx * S, 0.048, lz * S);
         this.scene.add(pad);
@@ -412,7 +456,7 @@ window.JingSiGame = window.JingSiGame || {};
         }
       }
 
-      // 木棧橋（精準對應可走範圍 x: 2295..2430, y: 1640..1755，附左右木扶手）
+      // 木棧橋觀景台（精準對應可走範圍 x: 2295..2424, y: 1666..1724，附左右與前端木扶手）
       const bridge = new THREE.Mesh(
         new THREE.BoxGeometry(5.4, 0.2, 2.7),
         new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.8 })
@@ -422,11 +466,13 @@ window.JingSiGame = window.JingSiGame || {};
       bridge.receiveShadow = true;
       this.scene.add(bridge);
       for (const bz of [-1.25, 1.25]) {
-        for (const bx of [-2.3, 0, 2.3]) {
+        for (const bx of [-2.3, 0, 2.55]) {
           addCyl(this.scene, 0.07, 0.08, 0.8, 2362 * S + bx, 0.5, 1695 * S + bz, 0x7d4b23);
         }
-        addBox(this.scene, 5.2, 0.09, 0.12, 2362 * S, 0.86, 1695 * S + bz, 0x9c6234);
+        addBox(this.scene, 5.2, 0.09, 0.12, 2362 * S + 0.1, 0.86, 1695 * S + bz, 0x9c6234);
       }
+      // 前端安全木扶手（封閉觀景台前端，不走入水池）
+      addBox(this.scene, 0.12, 0.09, 2.6, 2362 * S + 2.55, 0.86, 1695 * S, 0x9c6234);
 
       // 公園石燈籠、木涼亭與休憩長椅
       const lantern = new THREE.Group();
@@ -675,17 +721,17 @@ window.JingSiGame = window.JingSiGame || {};
       this.scene.add(lunchMat);
 
       const clinicMat = new THREE.Mesh(
-        new THREE.BoxGeometry(13.8, 0.012, 10.6),
+        new THREE.BoxGeometry(10.8, 0.012, 11.0),
         new THREE.MeshStandardMaterial({ map: clinicFloorTex, roughness: 0.65 })
       );
-      clinicMat.position.set(1065 * S, 0.056, 700 * S);
+      clinicMat.position.set(1095 * S, 0.056, 705 * S);
       clinicMat.receiveShadow = true;
       this.scene.add(clinicMat);
 
-      // 校園走廊引導地墊（串聯南大門、西側走廊、保健室與通往操場東門）
+      // 校園走廊引導地墊（各自獨立不重疊、不穿牆，串聯南大門、西側走廊、保健室與通往操場東門）
       addBox(this.scene, 4.4, 0.012, 5.2, 710 * S, 0.056, 805 * S, 0x93c5fd, 0.82);
-      addBox(this.scene, 24.0, 0.012, 3.2, 710 * S, 0.056, 650 * S, 0xbfdbfe, 0.85);
-      addBox(this.scene, 5.0, 0.012, 3.2, 1185 * S, 0.056, 520 * S, 0xa7f3d0, 0.85);
+      addBox(this.scene, 21.2, 0.012, 3.0, 685 * S, 0.056, 650 * S, 0xbfdbfe, 0.85);
+      addBox(this.scene, 4.2, 0.012, 3.6, 1192 * S, 0.056, 505 * S, 0xa7f3d0, 0.85);
 
       // 學校牆面：上段暖奶白 + 下段天藍／暖木護牆板（不再單調！）
       for (const seg of SCHOOL_WALL_SEGMENTS) {
@@ -760,8 +806,8 @@ window.JingSiGame = window.JingSiGame || {};
       addSchoolWindow(480, 868, 0);
       addSchoolWindow(950, 868, 0);
       addSchoolWindow(1110, 868, 0);
-      addSchoolWindow(172, 320, Math.PI / 2);
-      addSchoolWindow(172, 680, Math.PI / 2);
+      addSchoolWindow(172, 320, -Math.PI / 2);
+      addSchoolWindow(172, 680, -Math.PI / 2);
 
       // 教室儲物櫃（靠西牆）與布告欄（靠北牆）
       const lockerGroup = new THREE.Group();
@@ -771,11 +817,11 @@ window.JingSiGame = window.JingSiGame || {};
       }
       this.scene.add(lockerGroup);
 
-      // 校內文化布告欄與飲水機
+      // 校內文化布告欄與靠牆飲水機
       addBox(this.scene, 3.2, 1.25, 0.16, 480 * S, 1.45, 168 * S, 0x9c6234);
       addBox(this.scene, 2.9, 1.0, 0.2, 480 * S, 1.45, 170 * S, 0x86efac);
-      addBox(this.scene, 0.75, 1.35, 0.65, 735 * S, 0.68, 210 * S, 0xe2e8f0, 0.4);
-      addCyl(this.scene, 0.22, 0.22, 0.45, 735 * S, 1.58, 210 * S, 0x38bdf8);
+      addBox(this.scene, 0.75, 1.35, 0.65, 725 * S, 0.68, 178 * S, 0xe2e8f0, 0.4);
+      addCyl(this.scene, 0.22, 0.22, 0.45, 725 * S, 1.58, 178 * S, 0x38bdf8);
 
       // 校門口迎賓階梯、花台、校園旗桿與藍色校門拱門
       addBox(this.scene, 7.6, 0.045, 1.8, 710 * S, 0.025, 895 * S, 0xe2c38f);
@@ -861,13 +907,13 @@ window.JingSiGame = window.JingSiGame || {};
       addCyl(this.scene, 0.07, 0.08, 0.95, 2170 * S, 0.48, 910 * S, 0x8d5b34);
       addBox(this.scene, 0.42, 0.34, 0.56, 2170 * S, 1.02, 910 * S, 0xef4444);
 
-      // 客廳電視櫃與掛畫（北牆）、書房地球儀、餐廳小冰箱與櫥櫃
-      addBox(this.scene, 2.1, 0.52, 0.6, 2120 * S, 0.28, 215 * S, 0x8d5b34);
-      addBox(this.scene, 1.5, 0.92, 0.14, 2120 * S, 1.02, 210 * S, 0x1e293b);
-      addBox(this.scene, 1.32, 0.76, 0.16, 2120 * S, 1.02, 211 * S, 0x60a5fa);
-      // 餐廳冰箱與料理台
-      addBox(this.scene, 0.95, 1.95, 0.9, 2610 * S, 0.98, 600 * S, 0xf8fafc, 0.35);
-      addBox(this.scene, 0.98, 0.06, 0.92, 2610 * S, 1.15, 600 * S, 0x94a3b8);
+      // 客廳電視櫃與掛畫（緊靠北牆）、餐廳靠牆角落小冰箱
+      addBox(this.scene, 2.1, 0.52, 0.6, 2120 * S, 0.28, 198 * S, 0x8d5b34);
+      addBox(this.scene, 1.5, 0.92, 0.14, 2120 * S, 1.02, 194 * S, 0x1e293b);
+      addBox(this.scene, 1.32, 0.76, 0.16, 2120 * S, 1.02, 195 * S, 0x60a5fa);
+      // 餐廳冰箱（靠東北牆角擺放）
+      addBox(this.scene, 0.95, 1.95, 0.9, 2654 * S, 0.98, 560 * S, 0xf8fafc, 0.35);
+      addBox(this.scene, 0.98, 0.06, 0.92, 2654 * S, 1.15, 560 * S, 0x94a3b8);
 
       // 溫暖的家寬敞朝南正門（迎賓地墊 + 門廊燈柱 + 醒目招牌）
       addBox(this.scene, 6.6, 0.055, 2.2, 2320 * S, 0.03, 895 * S, 0xf27a66);
@@ -1116,11 +1162,12 @@ window.JingSiGame = window.JingSiGame || {};
             break;
           }
           case "living_room": {
-            addBox(g, 2.8, 0.06, 2.2, 0, 0.05, 0.2, 0xfde68a);
-            addBox(g, 2.2, 0.55, 0.9, 0, 0.32, -0.5, 0xf27a66);
-            addBox(g, 2.2, 0.65, 0.25, 0, 0.75, -0.85, 0xe0604c);
-            addBox(g, 1.1, 0.36, 0.65, 0, 0.22, 0.55, 0x9c6234);
-            addSphere(g, 0.18, 0, 0.52, 0.55, 0x4fb872);
+            // 沙發朝北面朝電視牆，茶几置於沙發與電視之間
+            addBox(g, 2.8, 0.06, 2.4, 0, 0.05, 0, 0xfde68a);
+            addBox(g, 2.2, 0.5, 0.88, 0, 0.3, 0.58, 0xf27a66);
+            addBox(g, 2.2, 0.52, 0.24, 0, 0.68, 0.92, 0xe0604c);
+            addBox(g, 1.1, 0.36, 0.65, 0, 0.22, -0.48, 0x9c6234);
+            addSphere(g, 0.18, 0, 0.52, -0.48, 0x4fb872);
             break;
           }
           case "study_room": {

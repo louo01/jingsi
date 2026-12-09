@@ -9,7 +9,7 @@ window.JingSiGame = window.JingSiGame || {};
   const ZONE_META = {
     plaza: { name: "微笑中央廣場", icon: "🌻", spawn: { x: 1380, y: 1110 } },
     school: { name: "幸福小學學習區", icon: "🏫", spawn: { x: 720, y: 920 } },
-    playground: { name: "學校操場運動區", icon: "🏃", spawn: { x: 1600, y: 560 } },
+    playground: { name: "學校操場運動區", icon: "🏃", spawn: { x: 1555, y: 525 } },
     home: { name: "溫暖家庭生活區", icon: "🏡", spawn: { x: 2320, y: 940 } },
     park: { name: "校外自然生態公園", icon: "🌳", spawn: { x: 2240, y: 1280 } },
     shop: { name: "社區環保市集", icon: "🛍️", spawn: { x: 510, y: 1500 } },
