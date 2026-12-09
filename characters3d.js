@@ -305,18 +305,18 @@ window.JingSiGame = window.JingSiGame || {};
     }
 
     // 五官
-    for (const sx of isGirl ? [-0.185, 0.185] : [-0.175, 0.175]) {
-      const eye = makeSphere(isGirl ? 0.105 : 0.076, isGirl ? 0x2b1b14 : 0x1e2433, 0.14);
+    for (const sx of isGirl ? [-0.185, 0.185] : [-0.165, 0.165]) {
+      const eye = makeSphere(isGirl ? 0.105 : 0.082, isGirl ? 0x2b1b14 : 0x1b2336, 0.12);
       eye.castShadow = false;
       eye.receiveShadow = false;
-      eye.scale.set(isGirl ? 0.86 : 0.94, isGirl ? 1.15 : 0.96, 0.52);
-      eye.position.set(sx, isGirl ? -0.02 : -0.015, 0.47);
+      eye.scale.set(isGirl ? 0.86 : 0.84, isGirl ? 1.15 : 1.05, 0.52);
+      eye.position.set(sx, isGirl ? -0.02 : 0.005, isGirl ? 0.47 : 0.476);
 
       const shineTop = new THREE.Mesh(
-        new THREE.SphereGeometry(isGirl ? 0.036 : 0.023, 10, 8),
+        new THREE.SphereGeometry(isGirl ? 0.036 : 0.027, 10, 8),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
-      shineTop.position.set(sx - (isGirl ? 0.028 : 0.018), isGirl ? 0.028 : 0.014, isGirl ? 0.52 : 0.498);
+      shineTop.position.set(sx - (isGirl ? 0.028 : 0.02), isGirl ? 0.028 : 0.032, isGirl ? 0.52 : 0.512);
       headGroup.add(eye, shineTop);
 
       if (isGirl) {
@@ -332,24 +332,32 @@ window.JingSiGame = window.JingSiGame || {};
         brow.rotation.z = sx < 0 ? 0.12 : -0.12;
         headGroup.add(brow);
       } else {
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.028, 0.036), mat(pal.hair));
-        brow.position.set(sx, 0.105, 0.478);
-        brow.rotation.z = sx < 0 ? 0.06 : -0.06;
-        headGroup.add(brow);
+        // 眉尾微揚、貼合額頭弧度的陽光英氣眉型
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.028, 0.034), mat(pal.hair));
+        brow.position.set(sx, 0.138, 0.478);
+        brow.rotation.set(0, sx < 0 ? -0.2 : 0.2, sx < 0 ? -0.08 : 0.08);
+
+        // 臉頰微淡紅潤元氣感（低飽和柔和貼合臉頰）
+        const cheek = makeSphere(0.056, 0xffa396, 0.88);
+        cheek.castShadow = false;
+        cheek.receiveShadow = false;
+        cheek.scale.set(1.25, 0.65, 0.3);
+        cheek.position.set(sx * 1.6, -0.085, 0.445);
+        headGroup.add(brow, cheek);
       }
     }
 
-    const nose = makeSphere(0.048, 0xf4978e, 0.5);
+    const nose = makeSphere(isGirl ? 0.048 : 0.038, isGirl ? 0xf4978e : 0xf2a58d, 0.52);
     nose.castShadow = false;
-    nose.scale.set(1.05, 0.85, 0.95);
-    nose.position.set(0, -0.085, 0.525);
+    nose.scale.set(isGirl ? 1.05 : 0.95, 0.85, 0.9);
+    nose.position.set(0, isGirl ? -0.085 : -0.062, isGirl ? 0.525 : 0.518);
 
     const smile = new THREE.Mesh(
-      new THREE.TorusGeometry(isGirl ? 0.072 : 0.078, 0.016, 6, 12, Math.PI),
+      new THREE.TorusGeometry(isGirl ? 0.072 : 0.084, isGirl ? 0.016 : 0.018, 6, 14, Math.PI),
       new THREE.MeshBasicMaterial({ color: isGirl ? 0xb5535c : 0x8f4332 })
     );
     smile.rotation.z = Math.PI;
-    smile.position.set(0, -0.175, 0.505);
+    smile.position.set(0, isGirl ? -0.175 : -0.148, isGirl ? 0.505 : 0.506);
     headGroup.add(nose, smile);
 
     root.userData = { bodyGroup, headGroup, armL, armR, legL, legR, shadowDisc };
