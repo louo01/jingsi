@@ -307,9 +307,6 @@
       this.elMgResultTitle = document.getElementById("mg-result-title");
       this.elMgResultDesc = document.getElementById("mg-result-desc");
       this.elBtnMgReplay = document.getElementById("btn-mg-replay");
-      this.elLbConfigPanel = document.getElementById("lb-config-panel");
-      this.elSbUrlInput = document.getElementById("sb-url-input");
-      this.elSbKeyInput = document.getElementById("sb-key-input");
       this.elLbList = document.getElementById("lb-list");
 
       this.elToast = document.getElementById("toast-banner");
@@ -462,47 +459,6 @@
       document.getElementById("btn-lb-refresh")?.addEventListener("click", () => {
         sound.playClick();
         this.refreshLeaderboard(true);
-      });
-
-      document.getElementById("btn-lb-config-toggle")?.addEventListener("click", () => {
-        sound.playClick();
-        if (!this.elLbConfigPanel) return;
-        const willOpen = this.elLbConfigPanel.classList.contains("hidden");
-        if (willOpen && SupabaseLeaderboard) {
-          const cfg = SupabaseLeaderboard.getConfig();
-          if (this.elSbUrlInput) this.elSbUrlInput.value = cfg.url || "";
-          if (this.elSbKeyInput) this.elSbKeyInput.value = cfg.anonKey || "";
-        }
-        this.elLbConfigPanel.classList.toggle("hidden", !willOpen);
-      });
-
-      document.getElementById("btn-sb-save")?.addEventListener("click", async () => {
-        sound.playClick();
-        if (!SupabaseLeaderboard) {
-          this.showToast("⚠️ supabaseConfig.js 尚未載入成功，請確認檔案語法並重新整理！");
-          return;
-        }
-        const url = this.elSbUrlInput?.value.trim() || "";
-        const key = this.elSbKeyInput?.value.trim() || "";
-        if (!url || !key) {
-          this.showToast("⚠️ 請同時填入 Supabase Project URL 與 Anon Key！");
-          return;
-        }
-        SupabaseLeaderboard.saveRuntimeConfig(url, key);
-        this.elLbConfigPanel?.classList.add("hidden");
-        await this.refreshLeaderboard(true);
-      });
-
-      document.getElementById("btn-sb-clear")?.addEventListener("click", async () => {
-        sound.playClick();
-        if (!SupabaseLeaderboard) {
-          this.showToast("⚠️ supabaseConfig.js 尚未載入成功！");
-          return;
-        }
-        SupabaseLeaderboard.saveRuntimeConfig("", "");
-        if (this.elSbUrlInput) this.elSbUrlInput.value = "";
-        if (this.elSbKeyInput) this.elSbKeyInput.value = "";
-        await this.refreshLeaderboard(false);
       });
 
       document.getElementById("btn-lb-switch-player")?.addEventListener("click", () => {
@@ -2746,7 +2702,7 @@
         } else if (res.reason === "module_missing") {
           this.elLbDbStatus.textContent = "⚠️ supabaseConfig.js 未正確載入（請確認 GitHub 已上傳最新檔案），目前顯示本機排行";
         } else if (res.reason === "not_configured") {
-          this.elLbDbStatus.textContent = "🟡 目前為本機排行榜（填入 Supabase 設定即可多人雲端排名）";
+          this.elLbDbStatus.textContent = "🟡 目前為本機排行榜模式";
         } else {
           const codeHint = res.reason ? ` (${res.reason})` : "";
           this.elLbDbStatus.textContent = `🟠 雲端連線失敗${codeHint}，暫時顯示本機排行榜`;

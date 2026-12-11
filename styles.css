@@ -2252,49 +2252,6 @@ kbd {
   gap: 6px;
 }
 
-.lb-config-panel {
-  background: #f8fafc;
-  border: 2px solid #cbd5e1;
-  border-radius: 14px;
-  padding: 10px 12px;
-  margin-bottom: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.lb-config-panel.hidden {
-  display: none;
-}
-
-.lb-config-hint {
-  font-size: 12px;
-  color: #475569;
-  margin: 0;
-}
-
-.lb-config-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.lb-config-input {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 7px 10px;
-  font-family: inherit;
-  font-size: 12px;
-}
-
-.lb-config-btns {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
 .lb-list {
   display: flex;
   flex-direction: column;
@@ -2552,7 +2509,6 @@ body.touch-device .ac-action-circle {
   }
   .handbook-btn .btn-label, .map-btn .btn-label, .leaderboard-btn .btn-label { display: none; }
   #hud-player-name { max-width: 60px; }
-  .lb-config-fields { grid-template-columns: 1fr; }
   .lb-row { grid-template-columns: 36px 1fr auto; }
   .lb-row-meta { display: none; }
   .hud-title-badge { display: none; }

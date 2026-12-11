@@ -40,9 +40,8 @@ window.JingSiGame = window.JingSiGame || {};
 
   function getConfig() {
     const fileCfg = window.JingSiSupabaseConfig || {};
-    const runtimeCfg = loadRuntimeConfig();
-    const url = String((runtimeCfg && runtimeCfg.url) || fileCfg.url || "").trim().replace(/\/+$/, "");
-    const anonKey = String((runtimeCfg && runtimeCfg.anonKey) || fileCfg.anonKey || "").trim();
+    const url = String(fileCfg.url || "").trim().replace(/\/+$/, "");
+    const anonKey = String(fileCfg.anonKey || "").trim();
     const table = String(fileCfg.table || "jingsi_leaderboard").trim() || "jingsi_leaderboard";
     return { url, anonKey, table };
   }
