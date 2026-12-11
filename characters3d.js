@@ -58,9 +58,9 @@ window.JingSiGame = window.JingSiGame || {};
   }
 
   /**
-   * 3D 穿著「藍色 POLO 衫＋白色長褲」的主角（支援男生 / 女生自由切換）
+   * 3D 穿著「藍色 POLO 衫＋白色長褲」的主角（支援男生 / 女生自由切換與再生造型配件）
    */
-  function buildProtagonist3D(preset = "boy") {
+  function buildProtagonist3D(preset = "boy", cosmetics = {}) {
     const isGirl = preset === "girl";
     const pal = getPresetColors(preset);
     const root = new THREE.Group();
@@ -353,7 +353,109 @@ window.JingSiGame = window.JingSiGame || {};
     smile.position.set(0, isGirl ? -0.175 : -0.148, isGirl ? 0.505 : 0.506);
     headGroup.add(nose, smile);
 
-    root.userData = { bodyGroup, headGroup, armL, armR, legL, legR, shadowDisc };
+    // ===== 方案 1：可穿戴 3D 再生造型配件（頭飾 / 環保小披風 / 跟隨小夥伴） =====
+    if (cosmetics.hat === "leaf_clip") {
+      const stem = makeCyl(0.022, 0.026, 0.16, 0x16a34a, 0.55);
+      stem.position.set(0.02, 0.58, 0.04);
+      stem.rotation.z = -0.18;
+      const leafA = makeSphere(0.11, 0x4ade80, 0.45);
+      leafA.scale.set(1.35, 0.42, 0.72);
+      leafA.position.set(0.11, 0.66, 0.05);
+      leafA.rotation.z = 0.35;
+      const leafB = makeSphere(0.09, 0x22c55e, 0.48);
+      leafB.scale.set(1.2, 0.4, 0.68);
+      leafB.position.set(-0.07, 0.64, 0.04);
+      leafB.rotation.z = -0.4;
+      headGroup.add(stem, leafA, leafB);
+    } else if (cosmetics.hat === "eco_cap") {
+      const capCrown = new THREE.Mesh(
+        new THREE.SphereGeometry(0.56, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.48),
+        mat(0x0ea5e9, 0.55)
+      );
+      capCrown.castShadow = false;
+      capCrown.position.set(0, 0.12, 0.01);
+      capCrown.rotation.x = -0.12;
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.035, 8, 24), mat(0xfef08a, 0.45));
+      band.rotation.x = Math.PI / 2 - 0.12;
+      band.position.set(0, 0.2, 0.02);
+      const visor = makeBox(0.56, 0.045, 0.32, 0x10b981, 0.5);
+      visor.position.set(0, 0.19, 0.52);
+      visor.rotation.x = 0.08;
+      headGroup.add(capCrown, band, visor);
+    } else if (cosmetics.hat === "lotus_crown") {
+      const crownGroup = new THREE.Group();
+      crownGroup.position.set(0, 0.56, 0.05);
+      for (let i = 0; i < 6; i++) {
+        const ang = (i * Math.PI * 2) / 6;
+        const petal = makeSphere(0.085, 0xf472b6, 0.42);
+        petal.scale.set(0.75, 1.25, 0.65);
+        petal.position.set(Math.cos(ang) * 0.12, 0, Math.sin(ang) * 0.12);
+        petal.rotation.z = -Math.cos(ang) * 0.4;
+        petal.rotation.x = Math.sin(ang) * 0.4;
+        crownGroup.add(petal);
+      }
+      const center = makeSphere(0.075, 0xfbbf24, 0.35);
+      center.position.y = 0.04;
+      crownGroup.add(center);
+      headGroup.add(crownGroup);
+    }
+
+    let capeMesh = null;
+    if (cosmetics.cape === "eco_cape") {
+      const capeGroup = new THREE.Group();
+      capeGroup.position.set(0, 1.26, -0.34);
+      const capeBody = makeBox(0.68, 0.72, 0.05, 0x10b981, 0.62);
+      capeBody.position.set(0, -0.34, -0.18);
+      capeBody.rotation.x = 0.24;
+      const capeTrim = makeBox(0.68, 0.06, 0.055, 0xfde047, 0.5);
+      capeTrim.position.set(0, -0.68, -0.26);
+      capeTrim.rotation.x = 0.24;
+      const capeClasp = makeSphere(0.06, 0xfbbf24, 0.35);
+      capeClasp.position.set(0, -0.02, 0.65);
+      capeGroup.add(capeBody, capeTrim, capeClasp);
+      bodyGroup.add(capeGroup);
+      capeMesh = capeGroup;
+    }
+
+    let petGroup = null;
+    if (cosmetics.pet === "pet_butterfly") {
+      petGroup = new THREE.Group();
+      petGroup.position.set(0.76, 1.88, -0.1);
+      const pBody = makeCyl(0.035, 0.03, 0.22, 0x334155, 0.6);
+      pBody.rotation.x = Math.PI / 2;
+      const wingL = makeSphere(0.14, 0x38bdf8, 0.35);
+      wingL.scale.set(1.25, 0.22, 0.95);
+      wingL.position.set(-0.14, 0.02, 0);
+      const wingR = makeSphere(0.14, 0xfef08a, 0.35);
+      wingR.scale.set(1.25, 0.22, 0.95);
+      wingR.position.set(0.14, 0.02, 0);
+      petGroup.add(pBody, wingL, wingR);
+      petGroup.userData = { kind: "butterfly", wingL, wingR, baseY: 1.88 };
+      root.add(petGroup);
+    } else if (cosmetics.pet === "pet_firefly") {
+      petGroup = new THREE.Group();
+      petGroup.position.set(-0.76, 1.92, -0.05);
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 14, 12),
+        mat(0xfef08a, 0.2, { emissive: 0xf59e0b, emissiveIntensity: 0.75 })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.2, 0.02, 8, 20),
+        new THREE.MeshBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.75 })
+      );
+      halo.rotation.x = Math.PI / 2;
+      const wingL = makeSphere(0.08, 0xe0f2fe, 0.3);
+      wingL.scale.set(1.2, 0.2, 0.7);
+      wingL.position.set(-0.14, 0.04, -0.04);
+      const wingR = makeSphere(0.08, 0xe0f2fe, 0.3);
+      wingR.scale.set(1.2, 0.2, 0.7);
+      wingR.position.set(0.14, 0.04, -0.04);
+      petGroup.add(orb, halo, wingL, wingR);
+      petGroup.userData = { kind: "firefly", halo, wingL, wingR, baseY: 1.92 };
+      root.add(petGroup);
+    }
+
+    root.userData = { bodyGroup, headGroup, armL, armR, legL, legR, shadowDisc, capeMesh, petGroup };
     return root;
   }
 

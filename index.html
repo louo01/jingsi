@@ -33,6 +33,7 @@
         <div class="score-pill" id="btn-score-pill" title="目前登入玩家與靜思語累積積分（點擊查看結算與排行）">
           <span>👤</span>
           <span id="hud-player-name">尚未登入</span>
+          <span class="hud-title-badge hidden" id="hud-title-badge"></span>
           <span class="score-dot">·</span>
           <span>🌟</span>
           <span id="score-counter">0 分</span>
@@ -300,6 +301,7 @@
             </div>
             <div class="detail-practice-row">
               <button class="ac-btn small practice-btn" id="btn-detail-practice" type="button">🌱 我今天有試著做到！</button>
+              <button class="ac-btn small gold-upgrade-btn hidden" id="btn-detail-gold" type="button">✨ 升級為金色典藏卡</button>
               <span class="detail-practice-hint" id="detail-practice-hint">點一下記錄你的生活實踐</span>
             </div>
           </div>
@@ -495,18 +497,31 @@
         <div class="modal-content-scroll recycle-scroll">
           <div class="recycle-section-head">
             <h3>🧺 我蒐集到的回收資源</h3>
-            <span class="recycle-total-badge" id="recycle-total-badge">累積回收：0 件</span>
+            <div class="recycle-badge-group">
+              <span class="recycle-total-badge" id="recycle-total-badge">累積回收：0 件</span>
+              <span class="recycle-extra-badge" id="recycle-extra-badge">🧶 毛毯 0 ｜ ✨ 金卡券 0 ｜ 🎮 挑戰券 0</span>
+            </div>
           </div>
           <div class="recycle-inventory-grid" id="recycle-inventory-grid"></div>
 
           <div class="recycle-section-head" id="recycle-items-section">
-            <h3>🎒 目前答題道具庫存</h3>
-            <span class="recycle-items-summary" id="recycle-items-summary">✂️ 1 ｜ 💡 1 ｜ 🌟 0</span>
+            <h3>🎒 目前答題道具與挑戰券</h3>
+            <div class="recycle-items-actions">
+              <span class="recycle-items-summary" id="recycle-items-summary">✂️ 1 ｜ 💡 1 ｜ 🌟 0</span>
+              <button class="ac-btn accent small" id="btn-open-minigame" type="button">🎮 玩分類快手 (0張)</button>
+            </div>
           </div>
           <div class="recycle-items-grid" id="recycle-items-grid"></div>
 
           <div class="recycle-section-head">
-            <h3>🏪 指定兌換櫃檯・資源換道具</h3>
+            <h3>🏪 指定兌換櫃檯・資源換豐富好禮</h3>
+          </div>
+          <div class="recycle-tabs" id="recycle-tabs">
+            <button class="recycle-tab-btn active" data-rtab="all" type="button">全部兌換</button>
+            <button class="recycle-tab-btn" data-rtab="quiz" type="button">🎒 答題與挑戰</button>
+            <button class="recycle-tab-btn" data-rtab="style" type="button">🎨 3D造型與夥伴</button>
+            <button class="recycle-tab-btn" data-rtab="town" type="button">🌳 小鎮綠化與公益</button>
+            <button class="recycle-tab-btn" data-rtab="honor" type="button">🏅 稱號與金卡</button>
           </div>
           <div class="recycle-exchange-grid" id="recycle-exchange-grid"></div>
         </div>
@@ -540,6 +555,7 @@
             <span class="lb-stat-pill score">🌟 總積分：<strong id="lb-my-score">0</strong> 分</span>
             <span class="lb-stat-pill">📖 靜思語：<strong id="lb-my-solved">0 / 50</strong></span>
             <span class="lb-stat-pill">♻️ 累積回收：<strong id="lb-my-recycled">0</strong> 件</span>
+            <span class="lb-stat-pill">🧶 愛心毛毯：<strong id="lb-my-blankets">0</strong> 條</span>
           </div>
         </div>
 
@@ -568,6 +584,68 @@
         <div class="modal-footer lb-footer">
           <button class="ac-btn" id="btn-lb-switch-player" type="button">🆕 換人登入／重新開始</button>
           <button class="ac-btn primary" id="btn-lb-continue" type="button">🔄 繼續冒險</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 30-Second Eco Sorting Mini-Game Modal -->
+    <div id="minigame-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="ac-modal minigame-sheet">
+        <button class="modal-close" id="btn-close-minigame" aria-label="關閉">✕</button>
+        <div class="modal-ribbon">🎮 垃圾變黃金・30 秒環保分類快手</div>
+        <div class="minigame-hud">
+          <span class="mg-pill time">⏱️ 剩餘：<strong id="mg-time">30</strong> 秒</span>
+          <span class="mg-pill combo">🔥 連擊：<strong id="mg-combo">0</strong></span>
+          <span class="mg-pill score">🌟 得分：<strong id="mg-score">0</strong> 分</span>
+        </div>
+        <div class="mg-progress-track">
+          <div class="mg-progress-fill" id="mg-progress-fill"></div>
+        </div>
+
+        <div class="mg-stage" id="mg-stage">
+          <div class="mg-item-card" id="mg-item-card">
+            <span class="mg-item-emoji" id="mg-item-emoji">🧴</span>
+            <strong class="mg-item-name" id="mg-item-name">準備開始環保分類挑戰！</strong>
+            <small class="mg-item-hint" id="mg-item-hint">看到物品後，快速點擊下方對應的資源回收桶（或按鍵盤 1～5）！</small>
+          </div>
+          <div class="mg-feedback hidden" id="mg-feedback"></div>
+        </div>
+
+        <div class="mg-bins-grid" id="mg-bins-grid">
+          <button class="mg-bin-btn bottle" data-bin="bottle" type="button">
+            <span class="mg-bin-key">1</span>
+            <span class="mg-bin-icon">🧴</span>
+            <strong>寶特瓶</strong>
+          </button>
+          <button class="mg-bin-btn paper" data-bin="paper" type="button">
+            <span class="mg-bin-key">2</span>
+            <span class="mg-bin-icon">📦</span>
+            <strong>廢紙類</strong>
+          </button>
+          <button class="mg-bin-btn can" data-bin="can" type="button">
+            <span class="mg-bin-key">3</span>
+            <span class="mg-bin-icon">🥫</span>
+            <strong>鐵鋁罐</strong>
+          </button>
+          <button class="mg-bin-btn battery" data-bin="battery" type="button">
+            <span class="mg-bin-key">4</span>
+            <span class="mg-bin-icon">🔋</span>
+            <strong>廢電池</strong>
+          </button>
+          <button class="mg-bin-btn plastic" data-bin="plastic" type="button">
+            <span class="mg-bin-key">5</span>
+            <span class="mg-bin-icon">🥤</span>
+            <strong>廢塑膠</strong>
+          </button>
+        </div>
+
+        <div class="mg-result hidden" id="mg-result">
+          <h3 id="mg-result-title">🎉 挑戰完成！</h3>
+          <p id="mg-result-desc"></p>
+          <div class="mg-result-actions">
+            <button class="ac-btn accent" id="btn-mg-replay" type="button">🎮 再挑戰一次</button>
+            <button class="ac-btn primary" id="btn-mg-done" type="button">回到地圖探索</button>
+          </div>
         </div>
       </div>
     </div>

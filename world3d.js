@@ -17,6 +17,7 @@ window.JingSiGame = window.JingSiGame || {};
     PLAZA_PADS,
     RECYCLE_STATION,
     RECYCLE_RESOURCE_META,
+    GARDEN_UPGRADE_META,
     TREES,
     FLOWERS,
     SCENARIO_STATIONS,
@@ -110,6 +111,7 @@ window.JingSiGame = window.JingSiGame || {};
       this.homeRoofFade = 1;
       this.animatedProps = { ducks: [], butterflies: [], lotuses: [], flags: [] };
       this.dropMeshes = new Map();
+      this.gardenUpgradeMeshes = new Map();
       this.villagerMeshes = new Map();
       this.npcSprites = new Map();
       this.stationSprites = new Map();
@@ -119,6 +121,7 @@ window.JingSiGame = window.JingSiGame || {};
       this.emoteSprite = null;
       this.activeEmoteKey = null;
       this.currentAvatarStyle = "boy";
+      this.currentCosmeticsKey = "";
 
       this.camDistZ = 12.6;
       this.camHeightY = 7.6;
@@ -1654,16 +1657,102 @@ window.JingSiGame = window.JingSiGame || {};
       return null;
     }
 
-    syncAvatarStyle(style) {
-      if (this.currentAvatarStyle === style) return;
+    syncAvatarStyle(style, cosmetics = {}) {
+      const cosKey = `${cosmetics.hat || ""}|${cosmetics.cape || ""}|${cosmetics.pet || ""}`;
+      if (this.currentAvatarStyle === style && this.currentCosmeticsKey === cosKey) return;
       this.currentAvatarStyle = style;
+      this.currentCosmeticsKey = cosKey;
       const pos = this.playerGroup.position.clone();
       const rot = this.playerGroup.rotation.y;
       this.scene.remove(this.playerGroup);
-      this.playerGroup = Characters3D.buildProtagonist3D(style);
+      this.emoteSprite = null;
+      this.activeEmoteKey = null;
+      this.playerGroup = Characters3D.buildProtagonist3D(style, cosmetics);
       this.playerGroup.position.copy(pos);
       this.playerGroup.rotation.y = rot;
       this.scene.add(this.playerGroup);
+    }
+
+    buildGardenUpgrade3D(gardenId) {
+      const meta = GARDEN_UPGRADE_META?.[gardenId];
+      if (!meta) return null;
+      const g = new THREE.Group();
+      if (gardenId === "garden_sakura") {
+        g.position.set(meta.x * S, 0, meta.y * S);
+        addCyl(g, 0.95, 1.05, 0.14, 0, 0.07, 0, 0xe7d3ad, 14);
+        addCyl(g, 0.2, 0.28, 1.45, 0, 0.78, 0, 0x8d5b34);
+        addSphere(g, 0.95, 0, 1.9, 0, 0xf9a8d4);
+        addSphere(g, 0.68, -0.58, 1.72, 0.24, 0xfbcfe8);
+        addSphere(g, 0.68, 0.58, 1.72, -0.22, 0xf472b6);
+        addSphere(g, 0.58, 0, 2.25, 0.12, 0xfdf2f8);
+      } else if (gardenId === "garden_sunflowers") {
+        g.position.set(meta.x * S, 0, meta.y * S);
+        addBox(g, 2.3, 0.24, 1.45, 0, 0.12, 0, 0xa16207);
+        addBox(g, 2.06, 0.12, 1.22, 0, 0.22, 0, 0x5c4033);
+        const offsets = [[-0.65, -0.25], [0, 0.22], [0.65, -0.22], [-0.32, 0.26], [0.36, 0.24]];
+        for (const [fx, fz] of offsets) {
+          addCyl(g, 0.035, 0.04, 0.72, fx, 0.56, fz, 0x16a34a, 8);
+          addSphere(g, 0.19, fx, 0.95, fz, 0xfacc15);
+          addSphere(g, 0.1, fx, 0.96, fz + 0.06, 0x78350f);
+        }
+      } else if (gardenId === "garden_lotus_pond") {
+        g.position.set(meta.x * S, 0, meta.y * S);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.56, 0.18, 22), mat(0xd6d3d1, 0.8));
+        rim.position.y = 0.09;
+        const water = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.24, 0.2, 22), mat(0x38bdf8, 0.25));
+        water.position.y = 0.1;
+        g.add(rim, water);
+        for (const [lx, lz] of [[-0.45, 0.2], [0.42, -0.25], [0.1, 0.48]]) {
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 14), mat(0x22c55e, 0.7));
+          pad.position.set(lx, 0.21, lz);
+          g.add(pad);
+        }
+        const lotus = new THREE.Group();
+        lotus.position.set(-0.45, 0.27, 0.2);
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * Math.PI * 2) / 6;
+          const p = addSphere(lotus, 0.1, Math.cos(ang) * 0.13, 0, Math.sin(ang) * 0.13, 0xf472b6);
+          p.scale.set(0.75, 1.2, 0.75);
+        }
+        addSphere(lotus, 0.08, 0, 0.06, 0, 0xfef08a);
+        g.add(lotus);
+      } else if (gardenId === "garden_lanterns") {
+        for (const [lx, lz] of [[1290, 1490], [1470, 1490]]) {
+          const sub = new THREE.Group();
+          sub.position.set(lx * S, 0, lz * S);
+          addCyl(sub, 0.22, 0.28, 0.22, 0, 0.11, 0, 0x94a3b8, 12);
+          addCyl(sub, 0.08, 0.1, 1.55, 0, 0.9, 0, 0x334155, 10);
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24, 14, 12),
+            mat(0xfef08a, 0.2, { emissive: 0xf59e0b, emissiveIntensity: 0.75 })
+          );
+          bulb.position.y = 1.78;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 6), mat(0x10b981, 0.6));
+          roof.position.y = 2.04;
+          sub.add(bulb, roof);
+          g.add(sub);
+        }
+      }
+      return g;
+    }
+
+    syncGardenUpgrades(gardenIds) {
+      const activeSet = gardenIds instanceof Set ? gardenIds : new Set(gardenIds || []);
+      for (const [id, mesh] of this.gardenUpgradeMeshes.entries()) {
+        if (!activeSet.has(id)) {
+          this.scene.remove(mesh);
+          this.gardenUpgradeMeshes.delete(id);
+        }
+      }
+      for (const id of activeSet) {
+        if (!this.gardenUpgradeMeshes.has(id)) {
+          const mesh = this.buildGardenUpgrade3D(id);
+          if (mesh) {
+            this.scene.add(mesh);
+            this.gardenUpgradeMeshes.set(id, mesh);
+          }
+        }
+      }
     }
 
     makeBubbleSprite(emoji) {
@@ -1746,7 +1835,8 @@ window.JingSiGame = window.JingSiGame || {};
 
     render(state, time) {
       const p = state.player;
-      this.syncAvatarStyle(p.avatarStyle || "boy");
+      this.syncAvatarStyle(p.avatarStyle || "boy", state.equippedCosmetics || {});
+      this.syncGardenUpgrades(state.gardenUpgrades);
       this.updateEmoteSprite(p.emote || null);
 
       const px = p.x * S;
@@ -1771,6 +1861,17 @@ window.JingSiGame = window.JingSiGame || {};
         ud.legR.rotation.x = -swing * 0.65;
         ud.armL.rotation.x = -swing * 0.55;
         ud.armR.rotation.x = swing * 0.55;
+        if (ud.capeMesh) {
+          ud.capeMesh.rotation.x = p.moving ? 0.14 + Math.abs(swing) * 0.24 : Math.sin(time * 2.2) * 0.03;
+        }
+        if (ud.petGroup) {
+          const pud = ud.petGroup.userData || {};
+          ud.petGroup.position.y = (pud.baseY || 1.88) + Math.sin(time * 3.8) * 0.14;
+          const flap = Math.sin(time * 14) * 0.55;
+          if (pud.wingL) pud.wingL.rotation.z = flap;
+          if (pud.wingR) pud.wingR.rotation.z = -flap;
+          if (pud.halo) pud.halo.rotation.z = time * 1.8;
+        }
       }
 
       const camDestX = px;

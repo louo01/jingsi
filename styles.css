@@ -2555,6 +2555,9 @@ body.touch-device .ac-action-circle {
   .lb-config-fields { grid-template-columns: 1fr; }
   .lb-row { grid-template-columns: 36px 1fr auto; }
   .lb-row-meta { display: none; }
+  .hud-title-badge { display: none; }
+  .mg-bins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mg-bin-btn.plastic { grid-column: 1 / -1; }
   .stamp-counter {
     font-size: 11px;
     padding: 1px 7px;
@@ -2627,4 +2630,273 @@ body.touch-device .ac-action-circle {
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+}
+
+/* ===== 方案 1/2/4/5 擴充樣式：稱號徽章、分類頁籤、金卡典藏、30秒分類小遊戲 ===== */
+.hud-title-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.recycle-badge-group,
+.recycle-items-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recycle-extra-badge {
+  background: #fef3c7;
+  color: #92400e;
+  border: 2px solid #fcd34d;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+.recycle-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.recycle-tab-btn {
+  border: 2px solid #e7d9b5;
+  background: #fffdf7;
+  color: #6b5b4a;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.12s, border-color 0.12s;
+}
+
+.recycle-tab-btn:hover {
+  transform: translateY(-1px);
+  border-color: #10b981;
+}
+
+.recycle-tab-btn.active {
+  background: #10b981;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.exchange-card.owned {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.exchange-card.equipped {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+}
+
+.stamp-card.gold-card {
+  border-color: #f59e0b;
+  background: linear-gradient(145deg, #fffef2 0%, #fef3c7 100%);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.22);
+}
+
+.stamp-gold-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #eab308);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.gold-upgrade-btn {
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+  color: #78350f;
+  border-color: #d97706;
+}
+
+.sel-stat-chip.gold {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+/* 30秒環保分類快手小遊戲 */
+.minigame-sheet {
+  width: min(680px, 95vw);
+}
+
+.minigame-hud {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.mg-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 2px solid #e7d9b5;
+  background: #fffdf6;
+  color: #3c2e21;
+}
+
+.mg-pill.time { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+.mg-pill.combo { border-color: #fdba74; background: #fff7ed; color: #9a3412; }
+.mg-pill.score { border-color: #86efac; background: #f0fdf4; color: #166534; }
+
+.mg-progress-track {
+  width: 100%;
+  height: 10px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.mg-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #34d399, #f59e0b);
+  transition: width 0.25s linear;
+}
+
+.mg-stage {
+  position: relative;
+  min-height: 148px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.mg-item-card {
+  width: 100%;
+  padding: 16px 14px;
+  border-radius: 20px;
+  border: 3px solid #cbd5e1;
+  background: #ffffff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+.mg-item-emoji {
+  font-size: 46px;
+  line-height: 1.1;
+}
+
+.mg-item-name {
+  font-size: 18px;
+  font-weight: 900;
+  color: #1f2937;
+}
+
+.mg-item-hint {
+  font-size: 12.5px;
+  color: #6b7280;
+}
+
+.mg-feedback {
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 2px solid #6ee7b7;
+}
+
+.mg-feedback.wrong {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.mg-bins-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mg-bin-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 6px;
+  border-radius: 16px;
+  border: 2.5px solid #cbd5e1;
+  background: #fffdf8;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.mg-bin-btn:hover { transform: translateY(-2px); }
+.mg-bin-btn:active { transform: scale(0.96); }
+.mg-bin-btn.bottle { border-color: #38bdf8; background: #f0f9ff; color: #0369a1; }
+.mg-bin-btn.paper { border-color: #f59e0b; background: #fffbeb; color: #b45309; }
+.mg-bin-btn.can { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
+.mg-bin-btn.battery { border-color: #a855f7; background: #faf5ff; color: #7e22ce; }
+.mg-bin-btn.plastic { border-color: #10b981; background: #ecfdf5; color: #047857; }
+
+.mg-bin-key {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 10.5px;
+  font-weight: 900;
+  opacity: 0.65;
+}
+
+.mg-bin-icon { font-size: 26px; }
+.mg-bin-btn strong { font-size: 13px; }
+
+.mg-result {
+  text-align: center;
+  padding: 14px;
+  border-radius: 18px;
+  background: #fffbeb;
+  border: 2.5px solid #fcd34d;
+  margin-top: 10px;
+}
+
+.mg-result h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  color: #78350f;
+}
+
+.mg-result p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: #5c4632;
+  line-height: 1.5;
+}
+
+.mg-result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }

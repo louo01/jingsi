@@ -88,9 +88,81 @@ window.JingSiGame = window.JingSiGame || {};
     }
   };
 
+  const COSMETIC_META = {
+    leaf_clip: { id: "leaf_clip", slot: "hat", name: "🌿 嫩葉小髮飾", desc: "清新自然小嫩葉，戴在頭頂超可愛" },
+    eco_cap: { id: "eco_cap", slot: "hat", name: "🧢 寶特瓶再生帽", desc: "寶特瓶抽絲紗線再製的陽光遮陽帽" },
+    lotus_crown: { id: "lotus_crown", slot: "hat", name: "🪷 靜思蓮花頭飾", desc: "溫柔粉嫩小蓮花頭飾，如靜思小天使般親切" },
+    eco_cape: { id: "eco_cape", slot: "cape", name: "🦸 環保小披風", desc: "再生織布製成的翠綠環保小披風，跑動時超帥氣" },
+    pet_butterfly: { id: "pet_butterfly", slot: "pet", name: "🦋 生態小蝴蝶夥伴", desc: "會飛在肩膀旁陪你一起探索小鎮的小蝴蝶" },
+    pet_firefly: { id: "pet_firefly", slot: "pet", name: "✨ 希望小光精靈", desc: "散發溫暖柔光的小精靈，隨時給你勇氣與好心情" }
+  };
+
+  const GARDEN_UPGRADE_META = {
+    garden_sakura: {
+      id: "garden_sakura",
+      name: "🌸 心靈花園櫻花樹",
+      x: 1260,
+      y: 1280,
+      desc: "在心靈成長樹西北側種下一棵粉嫩盛開的大櫻花樹"
+    },
+    garden_sunflowers: {
+      id: "garden_sunflowers",
+      name: "🌻 微笑向日葵花圃",
+      x: 1485,
+      y: 1275,
+      desc: "在心靈成長樹東北側打造一片金黃燦爛的向日葵花圃"
+    },
+    garden_lotus_pond: {
+      id: "garden_lotus_pond",
+      name: "🪷 靜思蓮花小水池",
+      x: 1495,
+      y: 910,
+      desc: "在心靈蓮花亭東側建造清澈優雅的迷你荷花水池"
+    },
+    garden_lanterns: {
+      id: "garden_lanterns",
+      name: "🏮 太陽能祝福燈",
+      x: 1290,
+      y: 1490,
+      desc: "在心靈成長樹兩側點亮兩盞太陽能環保溫暖祝福燈"
+    }
+  };
+
+  const ECO_TITLE_META = {
+    eco_starter: { id: "eco_starter", badge: "🌱 惜福小尖兵", desc: "熱心收集回收物的環保新手稱號" },
+    eco_guardian: { id: "eco_guardian", badge: "🌍 地球小衛士", desc: "積極做分類與永續行動的守護者稱號" },
+    pure_flow: { id: "pure_flow", badge: "🌊 清流小天使", desc: "垃圾變黃金、愛心化清流的最高榮譽稱號" }
+  };
+
+  const SORTING_CHALLENGE_ITEMS = [
+    { name: "壓扁透明礦泉水瓶", emoji: "🧴", type: "bottle", tip: "寶特瓶洗淨壓扁最省空間！" },
+    { name: "洗淨運動飲料塑膠瓶", emoji: "🥤", type: "bottle", tip: "飲料瓶屬於寶特瓶類，記得撕掉塑膠膜喔！" },
+    { name: "乾淨透明沙拉油寶特瓶", emoji: "🍾", type: "bottle", tip: "PET 標誌 1 號的透明塑膠瓶屬於寶特瓶類！" },
+    { name: "洗淨大罐汽水寶特瓶", emoji: "🧃", type: "bottle", tip: "沖洗晾乾再回收，才不會發臭引來小蟲！" },
+    { name: "舊報紙與課外雜誌", emoji: "📰", type: "paper", tip: "整齊疊好綑綁，就能再製成再生紙！" },
+    { name: "拆平乾淨瓦楞紙箱", emoji: "📦", type: "paper", tip: "紙箱拆平回收，大幅減少運輸空間與碳排！" },
+    { name: "寫完的舊作業練習簿", emoji: "📓", type: "paper", tip: "舊作業本去掉釘書針就能放心交給廢紙回收！" },
+    { name: "乾淨牛皮紙袋與影印紙", emoji: "📄", type: "paper", tip: "雙面使用完再回收，更加愛惜森林大樹！" },
+    { name: "沖淨壓扁汽水鋁罐", emoji: "🥫", type: "can", tip: "回收一個鋁罐省下的電力可供電視看 3 小時！" },
+    { name: "洗淨玉米罐頭鐵罐", emoji: "🥫", type: "can", tip: "鐵鋁罐記得先倒乾淨沖洗再壓扁回收喔！" },
+    { name: "清空的奶粉鐵罐", emoji: "🥛", type: "can", tip: "金屬鐵罐可無限次熔煉再利用！" },
+    { name: "無糖茶飲鋁罐", emoji: "🍵", type: "can", tip: "鋁罐輕巧好回收，別當成一般垃圾丟掉！" },
+    { name: "用完的 3 號碳鋅乾電池", emoji: "🔋", type: "battery", tip: "廢電池含重金屬，不可亂丟以免汙染土壤水源！" },
+    { name: "報廢遙控器 4 號電池", emoji: "🪫", type: "battery", tip: "家裡舊電池集中放到超商或學校回收桶！" },
+    { name: "手錶用完的水銀鈕扣電池", emoji: "🪙", type: "battery", tip: "小小鈕扣電池汙染力很大，一定要專門回收！" },
+    { name: "老化淘汰的充電電池", emoji: "⚡", type: "battery", tip: "廢電池統一交給紫色電池回收桶安全又環保！" },
+    { name: "洗淨擦乾手搖塑膠杯", emoji: "🧋", type: "plastic", tip: "清洗擦乾的塑膠飲料杯屬於廢塑膠類！" },
+    { name: "沖洗乾淨塑膠餐盒", emoji: "🥡", type: "plastic", tip: "先把油漬沖洗乾淨再回收，回收率更高！" },
+    { name: "乾淨可重複使用的塑膠提袋", emoji: "🛍️", type: "plastic", tip: "乾淨塑膠袋除可重複用，也能歸入廢塑膠回收！" },
+    { name: "洗淨優格塑膠小杯", emoji: "🍨", type: "plastic", tip: "小塑膠容器清洗乾淨就能再生為花盆或工具箱！" }
+  ];
+
   const EXCHANGE_RECIPES = [
+    // 🎒 答題與挑戰
     {
       id: "redeem-eliminate",
+      tab: "quiz",
+      kind: "item",
       title: "✂️ 刪除法錦囊 ×1",
       desc: "答題時刪去 2 個錯誤選項",
       cost: { bottle: 1, plastic: 1 },
@@ -99,6 +171,8 @@ window.JingSiGame = window.JingSiGame || {};
     },
     {
       id: "redeem-hint",
+      tab: "quiz",
+      kind: "item",
       title: "💡 智慧提示燈 ×1",
       desc: "答題時免費查看提示（不扣分）",
       cost: { can: 1, battery: 1 },
@@ -107,6 +181,8 @@ window.JingSiGame = window.JingSiGame || {};
     },
     {
       id: "redeem-double",
+      tab: "quiz",
+      kind: "item",
       title: "🌟 雙倍積分卡 ×1",
       desc: "本題答對靜思積分雙倍獲得",
       cost: { paper: 1, plastic: 1, battery: 1 },
@@ -115,11 +191,178 @@ window.JingSiGame = window.JingSiGame || {};
     },
     {
       id: "redeem-bundle",
+      tab: "quiz",
+      kind: "item",
       title: "🎁 環保全能禮包",
       desc: "集齊 5 類回收資源各 1 件，換得 ✂️×1、💡×1、🌟×1",
       cost: { bottle: 1, paper: 1, can: 1, battery: 1, plastic: 1 },
       grant: { eliminate: 1, hint: 1, double: 1 },
       ecoPoints: 120
+    },
+    {
+      id: "redeem-minigame-ticket",
+      tab: "quiz",
+      kind: "ticket",
+      title: "🎮 環保分類快手挑戰券 ×1",
+      desc: "開啟 30 秒「環保分類快手」小遊戲，答題賺積分（全破後也能隨時玩！）",
+      cost: { paper: 1, bottle: 1 },
+      grant: { minigameTicket: 1 },
+      ecoPoints: 25
+    },
+
+    // 🎨 3D 造型與夥伴
+    {
+      id: "unlock-leaf-clip",
+      tab: "style",
+      kind: "cosmetic",
+      cosmeticId: "leaf_clip",
+      title: "🌿 嫩葉小髮飾（3D頭飾）",
+      desc: "解鎖可愛小嫩葉頭飾，讓主角充滿大自然朝氣",
+      cost: { paper: 1, plastic: 1 },
+      ecoPoints: 35
+    },
+    {
+      id: "unlock-eco-cap",
+      tab: "style",
+      kind: "cosmetic",
+      cosmeticId: "eco_cap",
+      title: "🧢 寶特瓶再生帽（3D帽飾）",
+      desc: "寶特瓶抽絲再製成陽光遮陽帽，立刻穿戴上陣",
+      cost: { bottle: 2, plastic: 1 },
+      ecoPoints: 50
+    },
+    {
+      id: "unlock-lotus-crown",
+      tab: "style",
+      kind: "cosmetic",
+      cosmeticId: "lotus_crown",
+      title: "🪷 靜思蓮花頭飾（3D頭飾）",
+      desc: "粉嫩清新的小蓮花頭飾，戴上就像靜思小天使",
+      cost: { bottle: 2, paper: 1, can: 1 },
+      ecoPoints: 60
+    },
+    {
+      id: "unlock-eco-cape",
+      tab: "style",
+      kind: "cosmetic",
+      cosmeticId: "eco_cape",
+      title: "🦸 環保小披風（3D披風）",
+      desc: "再生織布製成的翠綠披風，探索小鎮帥氣度滿分",
+      cost: { bottle: 2, plastic: 2, can: 1 },
+      ecoPoints: 80
+    },
+    {
+      id: "unlock-pet-butterfly",
+      tab: "style",
+      kind: "cosmetic",
+      cosmeticId: "pet_butterfly",
+      title: "🦋 生態小蝴蝶夥伴（3D跟隨）",
+      desc: "解鎖可愛小蝴蝶在肩旁飛舞陪伴你冒險",
+      cost: { bottle: 2, paper: 2, can: 1, plastic: 2 },
+      ecoPoints: 120
+    },
+    {
+      id: "unlock-pet-firefly",
+      tab: "style",
+      kind: "cosmetic",
+      cosmeticId: "pet_firefly",
+      title: "✨ 希望小光精靈（3D跟隨）",
+      desc: "解鎖發光希望小精靈陪伴身旁，帶來滿滿正能量",
+      cost: { bottle: 2, paper: 2, can: 2, battery: 2, plastic: 2 },
+      ecoPoints: 150
+    },
+
+    // 🌳 小鎮綠化與公益
+    {
+      id: "donate-blanket",
+      tab: "town",
+      kind: "blanket",
+      title: "🧶 再生環保毛毯（愛心捐贈）",
+      desc: "把寶特瓶與廢塑膠抽絲再製成 1 條溫暖毛毯捐出助人，累積愛心紀錄！（可重複捐贈）",
+      cost: { bottle: 3, plastic: 2 },
+      ecoPoints: 100
+    },
+    {
+      id: "build-garden-sakura",
+      tab: "town",
+      kind: "garden",
+      gardenId: "garden_sakura",
+      title: "🌸 種植心靈花園櫻花樹",
+      desc: "在心靈成長樹旁永久種下一棵盛開的粉紅大櫻花樹，讓 3D 小鎮更美麗",
+      cost: { paper: 2, bottle: 1 },
+      ecoPoints: 60
+    },
+    {
+      id: "build-garden-sunflowers",
+      tab: "town",
+      kind: "garden",
+      gardenId: "garden_sunflowers",
+      title: "🌻 打造微笑向日葵花圃",
+      desc: "在心靈花園東側永久開闢金黃燦爛的向日葵花圃",
+      cost: { paper: 2, plastic: 1 },
+      ecoPoints: 60
+    },
+    {
+      id: "build-garden-lotus-pond",
+      tab: "town",
+      kind: "garden",
+      gardenId: "garden_lotus_pond",
+      title: "🪷 建造靜思蓮花小水池",
+      desc: "在心靈蓮花亭旁永久增設一座清澈綻放的荷花水池",
+      cost: { bottle: 2, can: 1 },
+      ecoPoints: 70
+    },
+    {
+      id: "build-garden-lanterns",
+      tab: "town",
+      kind: "garden",
+      gardenId: "garden_lanterns",
+      title: "🏮 點亮太陽能祝福燈",
+      desc: "在心靈成長樹兩側永久點亮溫暖的太陽能環保祝福燈",
+      cost: { battery: 2, can: 1 },
+      ecoPoints: 70
+    },
+
+    // 🏅 稱號與寶典金卡
+    {
+      id: "unlock-title-starter",
+      tab: "honor",
+      kind: "title",
+      titleId: "eco_starter",
+      title: "🌱 稱號：惜福小尖兵",
+      desc: "解鎖專屬環保榮譽稱號，顯示於畫面左上角與結算排行",
+      cost: { bottle: 1, paper: 1 },
+      ecoPoints: 30
+    },
+    {
+      id: "unlock-title-guardian",
+      tab: "honor",
+      kind: "title",
+      titleId: "eco_guardian",
+      title: "🌍 稱號：地球小衛士",
+      desc: "解鎖高階地球守護者稱號，展現你的環保行動力",
+      cost: { bottle: 2, can: 2, battery: 1 },
+      ecoPoints: 70
+    },
+    {
+      id: "unlock-title-pure-flow",
+      tab: "honor",
+      kind: "title",
+      titleId: "pure_flow",
+      title: "🌊 稱號：清流小天使",
+      desc: "解鎖最高榮譽「清流小天使」稱號，傳遞善與清流",
+      cost: { bottle: 2, paper: 2, can: 2, battery: 2, plastic: 2 },
+      ecoPoints: 120
+    },
+    {
+      id: "redeem-gold-upgrade",
+      tab: "honor",
+      kind: "gold",
+      title: "✨ 靜思寶典金卡鍍金組（×5 張）",
+      desc: "獲得 5 張金卡升級券，在《靜思語寶典》把已學會的卡片升級為閃亮金色典藏版！",
+      cost: { paper: 2, plastic: 1 },
+      grant: { goldToken: 5 },
+      ecoPoints: 45
     }
   ];
 
@@ -1441,6 +1684,10 @@ window.JingSiGame = window.JingSiGame || {};
   window.JingSiGame.CATEGORY_META = CATEGORY_META;
   window.JingSiGame.SEL_META = SEL_META;
   window.JingSiGame.RECYCLE_RESOURCE_META = RECYCLE_RESOURCE_META;
+  window.JingSiGame.COSMETIC_META = COSMETIC_META;
+  window.JingSiGame.GARDEN_UPGRADE_META = GARDEN_UPGRADE_META;
+  window.JingSiGame.ECO_TITLE_META = ECO_TITLE_META;
+  window.JingSiGame.SORTING_CHALLENGE_ITEMS = SORTING_CHALLENGE_ITEMS;
   window.JingSiGame.EXCHANGE_RECIPES = EXCHANGE_RECIPES;
   window.JingSiGame.APHORISMS = APHORISMS;
   window.JingSiGame.SCENARIO_STATIONS = SCENARIO_STATIONS;
