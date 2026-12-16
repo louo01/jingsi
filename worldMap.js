@@ -338,10 +338,31 @@ window.JingSiGame = window.JingSiGame || {};
     return "plaza";
   }
 
+  function getActiveGardenColliders() {
+    const active = window.jingSiGameInstance?.state?.gardenUpgrades;
+    if (!active || typeof active.has !== "function" || active.size === 0) return [];
+    const list = [];
+    if (active.has("garden_sakura")) {
+      list.push({ kind: "circle", x: 1260, y: 1280, r: 27 });
+    }
+    if (active.has("garden_sunflowers")) {
+      list.push({ kind: "rect", x: 1485 - 29, y: 1275 - 19, w: 58, h: 38 });
+    }
+    if (active.has("garden_lotus_pond")) {
+      list.push({ kind: "circle", x: 1495, y: 910, r: 39 });
+    }
+    if (active.has("garden_lanterns")) {
+      list.push({ kind: "circle", x: 1290, y: 1490, r: 10 });
+      list.push({ kind: "circle", x: 1470, y: 1490, r: 10 });
+    }
+    return list;
+  }
+
   function resolveMovement(nx, ny, radius = 16) {
     let x = Math.max(40, Math.min(WORLD_WIDTH - 40, nx));
     let y = Math.max(40, Math.min(WORLD_HEIGHT - 40, ny));
     const npcsList = window.JingSiGame.NPCS || [];
+    const gardenCols = getActiveGardenColliders();
 
     // 執行兩輪碰撞推離，讓走道轉角與門框滑動更平順不會卡死
     for (let pass = 0; pass < 2; pass++) {
@@ -356,6 +377,47 @@ window.JingSiGame = window.JingSiGame || {};
           const overlap = radius - dist;
           x += (dx / dist) * overlap;
           y += (dy / dist) * overlap;
+        }
+      }
+
+      for (const gc of gardenCols) {
+        if (gc.kind === "rect") {
+          const closestX = Math.max(gc.x, Math.min(x, gc.x + gc.w));
+          const closestY = Math.max(gc.y, Math.min(y, gc.y + gc.h));
+          const dx = x - closestX;
+          const dy = y - closestY;
+          const distSq = dx * dx + dy * dy;
+          if (distSq === 0) {
+            const dLeft = x - gc.x;
+            const dRight = gc.x + gc.w - x;
+            const dTop = y - gc.y;
+            const dBot = gc.y + gc.h - y;
+            const minEdge = Math.min(dLeft, dRight, dTop, dBot);
+            if (minEdge === dLeft) x = gc.x - radius;
+            else if (minEdge === dRight) x = gc.x + gc.w + radius;
+            else if (minEdge === dTop) y = gc.y - radius;
+            else y = gc.y + gc.h + radius;
+          } else if (distSq < radius * radius) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            const overlap = radius - dist;
+            x += (dx / dist) * overlap;
+            y += (dy / dist) * overlap;
+          }
+        } else {
+          const dx = x - gc.x;
+          const dy = y - gc.y;
+          const minDist = radius + gc.r;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < minDist * minDist) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            const overlap = minDist - dist;
+            if (distSq === 0) {
+              y += minDist;
+            } else {
+              x += (dx / dist) * overlap;
+              y += (dy / dist) * overlap;
+            }
+          }
         }
       }
 
@@ -416,6 +478,15 @@ window.JingSiGame = window.JingSiGame || {};
     const isClearPoint = (x, y) => {
       for (const r of SOLID_RECTS) {
         if (x >= r.x - 28 && x <= r.x + r.w + 28 && y >= r.y - 28 && y <= r.y + r.h + 28) {
+          return false;
+        }
+      }
+      for (const gc of getActiveGardenColliders()) {
+        if (gc.kind === "rect") {
+          if (x >= gc.x - 28 && x <= gc.x + gc.w + 28 && y >= gc.y - 28 && y <= gc.y + gc.h + 28) {
+            return false;
+          }
+        } else if (Math.hypot(x - gc.x, y - gc.y) < gc.r + 28) {
           return false;
         }
       }

@@ -206,11 +206,12 @@ window.JingSiGame = window.JingSiGame || {};
     }
 
     if (!isGirl) {
-      // 活力小男生：圓順俐落露額短髮（無鬢角、無頭頂突兀翹髮，眉眼清晰自然）
+      // 活力小男生：圓順俐落露額短髮（戴鴨舌帽時微收後腦髮量避免穿模）
+      const capOn = cosmetics.hat === "eco_cap";
       const hairBack = makeSphere(0.54, pal.hair, 0.74);
       hairBack.receiveShadow = false;
-      hairBack.scale.set(0.99, 0.98, 0.92);
-      hairBack.position.set(0, 0.08, -0.13);
+      hairBack.scale.set(capOn ? 0.95 : 0.99, capOn ? 0.94 : 0.98, capOn ? 0.84 : 0.92);
+      hairBack.position.set(0, capOn ? 0.05 : 0.08, capOn ? -0.08 : -0.13);
       headGroup.add(hairBack);
 
       const hairCrown = new THREE.Mesh(
@@ -248,9 +249,10 @@ window.JingSiGame = window.JingSiGame || {};
       headGroup.add(fringeRight, fringeLeft, fringeCenter);
     } else {
       // 氣質小女生：原本的柔順齊瀏海／八字瀏海 + 雙馬尾披肩 + 水藍髮箍髮飾
-      const hairBack = makeSphere(0.545, pal.hair, 0.74);
+      const capOn = cosmetics.hat === "eco_cap";
+      const hairBack = makeSphere(capOn ? 0.52 : 0.545, pal.hair, 0.74);
       hairBack.receiveShadow = false;
-      hairBack.position.set(0, 0.08, -0.06);
+      hairBack.position.set(0, capOn ? 0.05 : 0.08, -0.06);
       headGroup.add(hairBack);
 
       const hairCrown = new THREE.Mesh(
@@ -380,55 +382,70 @@ window.JingSiGame = window.JingSiGame || {};
       sprout.add(baseBud, stem, leafL, leafR, dew);
       headGroup.add(sprout);
     } else if (cosmetics.hat === "eco_cap") {
-      // Q 版圓頂棒球帽＋弧形帽簷（包覆髮頂不穿模、不遮眼）
+      // Q 版圓頂棒球帽＋弧形帽簷＋後方調節扣環（360° 包覆不穿模）
       const capGroup = new THREE.Group();
-      capGroup.position.set(0, 0.13, -0.02);
-      capGroup.rotation.x = -0.2;
+      capGroup.position.set(0, 0.16, -0.04);
+      capGroup.rotation.x = -0.14;
 
       const capCrown = new THREE.Mesh(
-        new THREE.SphereGeometry(0.585, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.48),
-        mat(0x0ea5e9, 0.52)
+        new THREE.SphereGeometry(0.6, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.52, metalness: 0.04, side: THREE.DoubleSide })
       );
       capCrown.castShadow = false;
-      capCrown.scale.set(1.02, 0.94, 1.04);
+      capCrown.scale.set(1.02, 0.94, 1.05);
+
+      const capBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.606, 0.612, 0.085, 28, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.52, metalness: 0.04, side: THREE.DoubleSide })
+      );
+      capBand.scale.set(1.02, 1, 1.05);
+      capBand.position.set(0, 0.02, 0);
 
       const capTrim = new THREE.Mesh(
-        new THREE.TorusGeometry(0.57, 0.03, 8, 28),
+        new THREE.TorusGeometry(0.598, 0.026, 8, 30),
         mat(0xfef08a, 0.42)
       );
       capTrim.rotation.x = Math.PI / 2;
-      capTrim.position.set(0, 0.03, 0);
+      capTrim.scale.set(1.02, 1.05, 1);
+      capTrim.position.set(0, 0.065, 0);
+
+      const backStrap = makeBox(0.22, 0.055, 0.04, 0xfef3c7, 0.48);
+      backStrap.castShadow = false;
+      backStrap.position.set(0, 0.015, -0.635);
+      const backBuckle = makeBox(0.07, 0.065, 0.05, 0x10b981, 0.4);
+      backBuckle.castShadow = false;
+      backBuckle.position.set(0, 0.015, -0.642);
 
       const topButton = makeSphere(0.055, 0x10b981, 0.4);
       topButton.castShadow = false;
-      topButton.position.set(0, 0.55, 0);
+      topButton.position.set(0, 0.56, 0);
 
       const emblem = makeSphere(0.075, 0xffffff, 0.4);
       emblem.castShadow = false;
       emblem.scale.set(1.15, 0.95, 0.35);
-      emblem.position.set(0, 0.24, 0.53);
+      emblem.position.set(0, 0.25, 0.565);
       const emblemDot = makeSphere(0.038, 0x22c55e, 0.4);
       emblemDot.castShadow = false;
       emblemDot.scale.set(1, 1, 0.4);
-      emblemDot.position.set(0, 0.24, 0.56);
+      emblemDot.position.set(0, 0.25, 0.592);
 
       // 圓弧形鴨舌帽簷
       const visor = makeSphere(0.42, 0x10b981, 0.48, 22, 12);
       visor.castShadow = false;
       visor.scale.set(1.06, 0.12, 0.84);
-      visor.position.set(0, 0.05, 0.5);
-      visor.rotation.x = 0.26;
+      visor.position.set(0, 0.03, 0.54);
+      visor.rotation.x = 0.22;
 
-      capGroup.add(capCrown, capTrim, topButton, emblem, emblemDot, visor);
+      capGroup.add(capCrown, capBand, capTrim, backStrap, backBuckle, topButton, emblem, emblemDot, visor);
       headGroup.add(capGroup);
     } else if (cosmetics.hat === "lotus_crown") {
       // 柔和薄荷綠髮箍＋頭頂粉嫩立體小蓮花
       const headband = new THREE.Mesh(
-        new THREE.TorusGeometry(0.56, 0.026, 8, 28),
+        new THREE.TorusGeometry(0.578, 0.026, 8, 28),
         mat(0x6ee7b7, 0.42)
       );
       headband.rotation.x = Math.PI / 2 - 0.18;
-      headband.position.set(0, 0.28, -0.02);
+      headband.position.set(0, 0.25, -0.03);
       headGroup.add(headband);
 
       const crownGroup = new THREE.Group();
