@@ -2136,14 +2136,6 @@ window.JingSiGame = window.JingSiGame || {};
         }
       }
 
-      for (const drop of (state.activeResources || [])) {
-        const rMeta = RECYCLE_RESOURCE_META?.[drop.type];
-        mctx.fillStyle = rMeta ? rMeta.color : "#38bdf8";
-        mctx.beginPath();
-        mctx.arc(drop.x * sx, drop.y * sy, 2.3, 0, Math.PI * 2);
-        mctx.fill();
-      }
-
       for (const npc of NPCS) {
         const stats = getNpcQuizStats(npc, state.solvedQuestions);
         if (stats.hasQuiz) {

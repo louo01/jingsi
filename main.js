@@ -923,18 +923,6 @@
       ctx.textAlign = "center";
       ctx.fillText("🌻 微笑中央廣場", 1380 * sx, 1125 * sy);
 
-      // 繪製目前於小鎮隨機出現中的可回收資源點
-      for (const drop of (this.state.activeResources || [])) {
-        const meta = RECYCLE_RESOURCE_META?.[drop.type];
-        ctx.fillStyle = meta ? meta.color : "#38bdf8";
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(drop.x * sx, drop.y * sy, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
       // 繪製指定兌換地點：♻️ 環保資源回收兌換站
       if (RECYCLE_STATION) {
         const rx = RECYCLE_STATION.x * sx;
@@ -2399,6 +2387,7 @@
         const isNewSolve = !this.state.solvedQuestions.has(q.id);
         let earned = 0;
         let bonusMsg = "";
+        let solveRewardLine = "";
         if (isNewSolve) {
           const base = this.currentHadMistake ? 100 : 150;
           earned = this.currentDoubleActive ? base * 2 : base;
@@ -2407,14 +2396,20 @@
           this.state.score += earned;
           this.saveScore();
 
-          // 連對兩題獎勵 & 完成站點獎勵（贈送環保回收資源，可至兌換站換道具）
+          // 每成功挑戰 1 句靜思語即贈送 1 件環保回收資源（5 類輪流均衡發放）
+          const solveResKey = RESOURCE_TYPES[(this.state.solvedQuestions.size - 1) % RESOURCE_TYPES.length];
+          const solveMeta = RECYCLE_RESOURCE_META[solveResKey];
+          this.grantResource(solveResKey, 1);
+          solveRewardLine = `♻️ 獲得 ${solveMeta.icon} ${solveMeta.name} ×1`;
+
+          // 連對兩題獎勵 & 完成站點獎勵（加贈環保回收資源，可至兌換站換道具）
           if (!this.currentHadMistake) {
             this.state.streak += 1;
             if (this.state.streak % 2 === 0) {
               const resKey = RESOURCE_TYPES[(this.state.streak / 2 - 1) % RESOURCE_TYPES.length];
               const rMeta = RECYCLE_RESOURCE_META[resKey];
               this.grantResource(resKey, 1);
-              bonusMsg = `♻️ 連對 ${this.state.streak} 題獲得 ${rMeta.icon} ${rMeta.name} ×1！`;
+              bonusMsg = `🔥 連對 ${this.state.streak} 題加贈 ${rMeta.icon} ${rMeta.name} ×1！`;
             }
           } else {
             this.state.streak = 0;
@@ -2429,7 +2424,7 @@
             this.grantResource("paper", 1);
             bonusMsg = bonusMsg
               ? `${bonusMsg} 🎊 全站完成再加贈 🧴寶特瓶＋📦廢紙類 各×1！`
-              : "🎊 完成本區全部挑戰，加贈 🧴寶特瓶＋📦廢紙類 各×1（可至回收兌換站換道具）！";
+              : "🎊 完成本區全部挑戰，加贈 🧴寶特瓶＋📦廢紙類 各×1！";
           }
 
           this.updateProgressUI();
@@ -2443,11 +2438,12 @@
             this.elBtnQuizDone.textContent = "🏆 查看結算與積分排名";
           }
           this.submitCurrentScoreToLeaderboard();
-          this.showToast("🏆 太棒了！你已集滿全部 50 句靜思語！關閉題目視窗即可查看積分排名！");
+          this.showToast(`🏆 太棒了！你已集滿全部 50 句靜思語！（${solveRewardLine}）關閉題目視窗即可查看積分排名！`);
         } else {
           sound.playCorrect();
           if (earned > 0) {
-            this.showToast(`🌟 答對了！靜思積分 +${earned} 分 (${this.state.solvedQuestions.size}/${APHORISMS.length}) ${bonusMsg}`);
+            const rewardSummary = [solveRewardLine, bonusMsg].filter(Boolean).join(" ");
+            this.showToast(`🌟 答對了！靜思積分 +${earned} 分 (${this.state.solvedQuestions.size}/${APHORISMS.length}) ${rewardSummary}`);
           }
         }
 
@@ -2458,8 +2454,11 @@
         const empathyExp = aphMain?.empathy
           ? `<div class="quiz-explain-empathy">💞 <strong>換位思考：</strong>${aphMain.empathy}</div>`
           : "";
+        const rewardHtml = solveRewardLine
+          ? `<div class="quiz-explain-core">♻️ <strong>挑戰獎勵：</strong>${solveRewardLine}${bonusMsg ? ` ｜ ${bonusMsg}` : ""}</div>`
+          : "";
         this.elQuizHint.classList.add("hidden");
-        this.elQuizExplain.innerHTML = `<strong>✨ 靜思語智慧解析（+${earned} 分）</strong>${q.explanation}${coreExp}${empathyExp}`;
+        this.elQuizExplain.innerHTML = `<strong>✨ 靜思語智慧解析（+${earned} 分）</strong>${q.explanation}${rewardHtml}${coreExp}${empathyExp}`;
         this.elQuizExplain.classList.remove("hidden");
         this.elQuizBadge.textContent = "✅ 答對了！";
         this.elQuizBadge.classList.add("done");
