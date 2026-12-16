@@ -1685,6 +1685,10 @@ window.JingSiGame = window.JingSiGame || {};
         addSphere(g, 0.68, -0.58, 1.72, 0.24, 0xfbcfe8);
         addSphere(g, 0.68, 0.58, 1.72, -0.22, 0xf472b6);
         addSphere(g, 0.58, 0, 2.25, 0.12, 0xfdf2f8);
+        const sp = this.makeSignSprite(meta.name, "#ec4899", "#ffffff");
+        sp.scale.set(4.1, 0.96, 1);
+        sp.position.set(0, 3.25, 0);
+        g.add(sp);
       } else if (gardenId === "garden_sunflowers") {
         g.position.set(meta.x * S, 0, meta.y * S);
         addBox(g, 2.3, 0.24, 1.45, 0, 0.12, 0, 0xa16207);
@@ -1695,6 +1699,10 @@ window.JingSiGame = window.JingSiGame || {};
           addSphere(g, 0.19, fx, 0.95, fz, 0xfacc15);
           addSphere(g, 0.1, fx, 0.96, fz + 0.06, 0x78350f);
         }
+        const sp = this.makeSignSprite(meta.name, "#d97706", "#ffffff");
+        sp.scale.set(4.1, 0.96, 1);
+        sp.position.set(0, 1.9, 0);
+        g.add(sp);
       } else if (gardenId === "garden_lotus_pond") {
         g.position.set(meta.x * S, 0, meta.y * S);
         const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.56, 0.18, 22), mat(0xd6d3d1, 0.8));
@@ -1716,6 +1724,10 @@ window.JingSiGame = window.JingSiGame || {};
         }
         addSphere(lotus, 0.08, 0, 0.06, 0, 0xfef08a);
         g.add(lotus);
+        const sp = this.makeSignSprite(meta.name, "#0ea5e9", "#ffffff");
+        sp.scale.set(4.1, 0.96, 1);
+        sp.position.set(0, 1.7, 0);
+        g.add(sp);
       } else if (gardenId === "garden_lanterns") {
         for (const [lx, lz] of [[1290, 1490], [1470, 1490]]) {
           const sub = new THREE.Group();
@@ -1730,6 +1742,12 @@ window.JingSiGame = window.JingSiGame || {};
           const roof = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 6), mat(0x10b981, 0.6));
           roof.position.y = 2.04;
           sub.add(bulb, roof);
+          if (lx === 1290) {
+            const sp = this.makeSignSprite(meta.name, "#f59e0b", "#ffffff");
+            sp.scale.set(3.8, 0.9, 1);
+            sp.position.set(0, 2.75, 0);
+            sub.add(sp);
+          }
           g.add(sub);
         }
       }
@@ -2102,6 +2120,20 @@ window.JingSiGame = window.JingSiGame || {};
         mctx.lineWidth = 1.4;
         mctx.fillRect(rx - 4, ry - 4, 8, 8);
         mctx.strokeRect(rx - 4, ry - 4, 8, 8);
+      }
+
+      if (GARDEN_UPGRADE_META && state.gardenUpgrades) {
+        for (const gId of state.gardenUpgrades) {
+          const gm = GARDEN_UPGRADE_META[gId];
+          if (!gm) continue;
+          mctx.fillStyle = "#ec4899";
+          mctx.strokeStyle = "#ffffff";
+          mctx.lineWidth = 1.2;
+          mctx.beginPath();
+          mctx.arc(gm.x * sx, gm.y * sy, 3.2, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.stroke();
+        }
       }
 
       for (const drop of (state.activeResources || [])) {

@@ -100,31 +100,47 @@ window.JingSiGame = window.JingSiGame || {};
   const GARDEN_UPGRADE_META = {
     garden_sakura: {
       id: "garden_sakura",
+      emoji: "🌸",
+      shortName: "花園櫻花樹",
       name: "🌸 心靈花園櫻花樹",
       x: 1260,
       y: 1280,
-      desc: "在心靈成長樹西北側種下一棵粉嫩盛開的大櫻花樹"
+      viewPos: { x: 1320, y: 1285 },
+      locationHint: "中央廣場南方・心靈成長樹西北側草坪",
+      desc: "在「靜思心靈花園」（心靈成長樹西北側草坪）種下一棵粉嫩盛開的大櫻花樹"
     },
     garden_sunflowers: {
       id: "garden_sunflowers",
+      emoji: "🌻",
+      shortName: "向日葵花圃",
       name: "🌻 微笑向日葵花圃",
       x: 1485,
       y: 1275,
-      desc: "在心靈成長樹東北側打造一片金黃燦爛的向日葵花圃"
+      viewPos: { x: 1425, y: 1280 },
+      locationHint: "中央廣場南方・心靈成長樹東北側草坪",
+      desc: "在「靜思心靈花園」（心靈成長樹東北側草坪）打造一片金黃燦爛的向日葵花圃"
     },
     garden_lotus_pond: {
       id: "garden_lotus_pond",
+      emoji: "🪷",
+      shortName: "蓮花小水池",
       name: "🪷 靜思蓮花小水池",
       x: 1495,
       y: 910,
-      desc: "在心靈蓮花亭東側建造清澈優雅的迷你荷花水池"
+      viewPos: { x: 1435, y: 945 },
+      locationHint: "中央廣場北方・心靈蓮花亭東側草坪",
+      desc: "在「靜思心靈花園」（心靈蓮花亭東側草坪）建造清澈優雅的迷你荷花水池"
     },
     garden_lanterns: {
       id: "garden_lanterns",
+      emoji: "🏮",
+      shortName: "太陽能祝福燈",
       name: "🏮 太陽能祝福燈",
       x: 1290,
       y: 1490,
-      desc: "在心靈成長樹兩側點亮兩盞太陽能環保溫暖祝福燈"
+      viewPos: { x: 1380, y: 1555 },
+      locationHint: "靜思心靈花園・心靈成長樹左右兩側",
+      desc: "在「靜思心靈花園」（心靈成長樹左右兩側）點亮兩盞太陽能環保溫暖祝福燈"
     }
   };
 
@@ -288,7 +304,7 @@ window.JingSiGame = window.JingSiGame || {};
       kind: "garden",
       gardenId: "garden_sakura",
       title: "🌸 種植心靈花園櫻花樹",
-      desc: "在心靈成長樹旁永久種下一棵盛開的粉紅大櫻花樹，讓 3D 小鎮更美麗",
+      desc: "在「靜思心靈花園」（心靈成長樹西北側）種下粉紅大櫻花樹，兌換後可一鍵傳送欣賞",
       cost: { paper: 2, bottle: 1 },
       ecoPoints: 60
     },
@@ -298,7 +314,7 @@ window.JingSiGame = window.JingSiGame || {};
       kind: "garden",
       gardenId: "garden_sunflowers",
       title: "🌻 打造微笑向日葵花圃",
-      desc: "在心靈花園東側永久開闢金黃燦爛的向日葵花圃",
+      desc: "在「靜思心靈花園」（心靈成長樹東北側）開闢向日葵花圃，兌換後可一鍵傳送欣賞",
       cost: { paper: 2, plastic: 1 },
       ecoPoints: 60
     },
@@ -308,7 +324,7 @@ window.JingSiGame = window.JingSiGame || {};
       kind: "garden",
       gardenId: "garden_lotus_pond",
       title: "🪷 建造靜思蓮花小水池",
-      desc: "在心靈蓮花亭旁永久增設一座清澈綻放的荷花水池",
+      desc: "在「靜思心靈花園」（心靈蓮花亭東側）增設迷你荷花池，兌換後可一鍵傳送欣賞",
       cost: { bottle: 2, can: 1 },
       ecoPoints: 70
     },
@@ -318,7 +334,7 @@ window.JingSiGame = window.JingSiGame || {};
       kind: "garden",
       gardenId: "garden_lanterns",
       title: "🏮 點亮太陽能祝福燈",
-      desc: "在心靈成長樹兩側永久點亮溫暖的太陽能環保祝福燈",
+      desc: "在「靜思心靈花園」（心靈成長樹兩側）點亮太陽能祝福燈，兌換後可一鍵傳送欣賞",
       cost: { battery: 2, can: 1 },
       ecoPoints: 70
     },

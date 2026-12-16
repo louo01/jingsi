@@ -774,6 +774,14 @@
         if (RECYCLE_STATION && Math.hypot(wx - RECYCLE_STATION.x, wy - RECYCLE_STATION.y) < 105) {
           return { type: "recycle", item: RECYCLE_STATION };
         }
+        if (GARDEN_UPGRADE_META && this.state.gardenUpgrades) {
+          for (const gId of this.state.gardenUpgrades) {
+            const gm = GARDEN_UPGRADE_META[gId];
+            if (gm && Math.hypot(wx - gm.x, wy - gm.y) < 85) {
+              return { type: "garden", item: gm };
+            }
+          }
+        }
         for (const st of SCENARIO_STATIONS) {
           if (Math.hypot(wx - st.x, wy - st.y) < 110) {
             return { type: "station", item: st };
@@ -793,6 +801,8 @@
         if (!this.elWorldMapHover) return;
         if (hit && hit.type === "recycle") {
           this.elWorldMapHover.textContent = "♻️ 環保資源回收兌換站（指定兌換地點）— 點擊立刻傳送去兌換答題道具！";
+        } else if (hit && hit.type === "garden") {
+          this.elWorldMapHover.textContent = `${hit.item.name}（${hit.item.locationHint}）— 點擊立刻傳送過去欣賞！`;
         } else if (hit && hit.type === "station") {
           const st = hit.item;
           const solved = st.questions.filter((q) => this.state.solvedQuestions.has(q.id)).length;
@@ -820,6 +830,9 @@
           this.teleportTo(hit.item.x, hit.item.y - 62);
           this.elTeleportModal.classList.add("hidden");
           this.showToast("♻️ 已傳送至「環保資源回收兌換站」！快把回收資源拿來換道具吧！");
+        } else if (hit && hit.type === "garden") {
+          this.elTeleportModal.classList.add("hidden");
+          this.visitGardenUpgrade(hit.item.id);
         } else if (hit && hit.type === "station") {
           this.teleportTo(hit.item.x, hit.item.y + 45);
           this.elTeleportModal.classList.add("hidden");
@@ -948,6 +961,37 @@
         ctx.fill();
         ctx.fillStyle = "#065f46";
         ctx.fillText(rLabel, rx, ry + 22);
+      }
+
+      // 繪製已解鎖的心靈花園 3D 綠化設施
+      if (GARDEN_UPGRADE_META && this.state.gardenUpgrades) {
+        for (const gId of this.state.gardenUpgrades) {
+          const gm = GARDEN_UPGRADE_META[gId];
+          if (!gm) continue;
+          const gx = gm.x * sx;
+          const gy = gm.y * sy;
+          ctx.fillStyle = "#fce7f3";
+          ctx.strokeStyle = "#ec4899";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = "12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(gm.emoji || "🌺", gx, gy + 0.5);
+
+          ctx.font = "900 9.5px 'Zen Maru Gothic', 'Noto Sans TC', sans-serif";
+          const gLbl = gm.shortName || gm.name;
+          const gTw = ctx.measureText(gLbl).width + 8;
+          ctx.fillStyle = "rgba(253, 242, 248, 0.95)";
+          ctx.beginPath();
+          ctx.roundRect(gx - gTw * 0.5, gy + 12, gTw, 14, 5);
+          ctx.fill();
+          ctx.fillStyle = "#9d174d";
+          ctx.fillText(gLbl, gx, gy + 19);
+        }
       }
 
       // 繪製 12 個情境站圓點與簡稱
@@ -1397,8 +1441,8 @@
             btnDisabled = false;
           } else if (recipe.kind === "garden" && this.state.gardenUpgrades.has(recipe.gardenId)) {
             isOwned = true;
-            btnText = "✅ 已永久美化";
-            btnDisabled = true;
+            btnText = "🗺️ 前往欣賞";
+            btnDisabled = false;
           } else if (recipe.kind === "title" && this.state.unlockedTitles.has(recipe.titleId)) {
             isOwned = true;
             isEquipped = this.state.equippedTitle === recipe.titleId;
@@ -1406,17 +1450,23 @@
             btnDisabled = false;
           }
 
+          const gMeta = recipe.kind === "garden" ? GARDEN_UPGRADE_META?.[recipe.gardenId] : null;
+          const locHintHtml = gMeta
+            ? `<div class="exchange-loc-hint">📍 地點：${gMeta.locationHint}</div>`
+            : "";
+
           const card = document.createElement("div");
           card.className = `exchange-card${isEquipped ? " equipped" : isOwned ? " owned" : atStation && canAfford ? " ready" : ""}`;
           card.innerHTML = `
             <div>
               <div class="exchange-card-title">${recipe.title}</div>
               <div class="exchange-card-desc">${recipe.desc}</div>
+              ${locHintHtml}
             </div>
-            <div class="exchange-costs">${isOwned ? `<span class="cost-chip enough">✅ 已解鎖擁有</span>` : costChips}</div>
+            <div class="exchange-costs">${isOwned ? `<span class="cost-chip enough">${recipe.kind === "garden" ? "🌳 已永久建成" : "✅ 已解鎖擁有"}</span>` : costChips}</div>
             <div class="exchange-card-foot">
-              <span class="exchange-bonus">${isOwned ? "🔓 可隨時切換" : `♻️ 環保積分 +${recipe.ecoPoints} 分`}</span>
-              <button class="ac-btn ${isEquipped ? "accent" : "primary"} exchange-btn" type="button" ${btnDisabled ? "disabled" : ""}>
+              <span class="exchange-bonus">${isOwned ? (recipe.kind === "garden" ? "📍 可點擊立即傳送查看" : "🔓 可隨時切換") : `♻️ 環保積分 +${recipe.ecoPoints} 分`}</span>
+              <button class="ac-btn ${isEquipped || (isOwned && recipe.kind === "garden") ? "accent" : "primary"} exchange-btn" type="button" ${btnDisabled ? "disabled" : ""}>
                 ${btnText}
               </button>
             </div>
@@ -1425,6 +1475,8 @@
           btn?.addEventListener("click", () => {
             if (isOwned && recipe.kind === "cosmetic") {
               this.toggleEquipCosmetic(recipe.cosmeticId);
+            } else if (isOwned && recipe.kind === "garden") {
+              this.visitGardenUpgrade(recipe.gardenId);
             } else if (isOwned && recipe.kind === "title") {
               this.toggleEquipTitle(recipe.titleId);
             } else {
@@ -1434,6 +1486,16 @@
           this.elRecycleExchangeGrid.appendChild(card);
         }
       }
+    }
+
+    visitGardenUpgrade(gardenId) {
+      const gMeta = GARDEN_UPGRADE_META?.[gardenId];
+      if (!gMeta) return;
+      sound.playClick();
+      this.closeRecycleModal();
+      const target = gMeta.viewPos || { x: gMeta.x + 50, y: gMeta.y + 50 };
+      this.teleportTo(target.x, target.y);
+      this.showToast(`🌺 已傳送至「${gMeta.name}」（${gMeta.locationHint}）！`);
     }
 
     toggleEquipCosmetic(cosmeticId) {
@@ -1520,7 +1582,10 @@
       } else if (recipe.kind === "garden") {
         this.state.gardenUpgrades.add(recipe.gardenId);
         this.saveSet(GARDEN_UPGRADES_KEY, this.state.gardenUpgrades);
-        extraMsg = "心靈花園已長出全新 3D 景觀，歡迎去散步欣賞！";
+        const gMeta = GARDEN_UPGRADE_META?.[recipe.gardenId];
+        extraMsg = gMeta
+          ? `已於「${gMeta.locationHint}」建成，點擊卡片「🗺️ 前往欣賞」即可傳送過去！`
+          : "心靈花園已長出全新 3D 景觀，歡迎去散步欣賞！";
       } else if (recipe.kind === "blanket") {
         this.state.blanketsDonated += 1;
         this.saveNumberKey(BLANKETS_DONATED_KEY, this.state.blanketsDonated);
