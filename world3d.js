@@ -22,6 +22,7 @@ window.JingSiGame = window.JingSiGame || {};
     FLOWERS,
     SCENARIO_STATIONS,
     NPCS,
+    NPC_EMPATHY_MISSIONS,
     APHORISMS,
     Textures3D,
     Characters3D
@@ -1773,6 +1774,28 @@ window.JingSiGame = window.JingSiGame || {};
       }
     }
 
+    makeMoodBubbleSprite(emoji) {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fdf2f8";
+      ctx.beginPath();
+      ctx.arc(64, 64, 48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ec4899";
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.font = "60px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(emoji, 64, 67);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(0.95, 0.95, 1);
+      return sp;
+    }
+
     makeBubbleSprite(emoji) {
       const c = document.createElement("canvas");
       c.width = 128;
@@ -1980,6 +2003,21 @@ window.JingSiGame = window.JingSiGame || {};
           nEntry.sprite.material.opacity += (targetOp - nEntry.sprite.material.opacity) * 0.18;
           nEntry.sprite.visible = nEntry.sprite.material.opacity > 0.03;
           nEntry.sprite.position.y = 3.25 + Math.sin(time * 2.4 + npc.y) * 0.06;
+        }
+
+        const empMission = NPC_EMPATHY_MISSIONS?.[npc.id];
+        const needsEmpathy = Boolean(empMission && !(state.empathySolved && state.empathySolved.has(npc.id)));
+        if (needsEmpathy) {
+          if (!vm.userData.moodSprite) {
+            const msp = this.makeMoodBubbleSprite(empMission.moodEmoji);
+            msp.position.set(0.66, 2.28, 0.14);
+            vm.add(msp);
+            vm.userData.moodSprite = msp;
+          }
+          vm.userData.moodSprite.position.y = 2.28 + Math.sin(time * 3.4 + npc.x) * 0.09;
+        } else if (vm.userData.moodSprite) {
+          vm.remove(vm.userData.moodSprite);
+          vm.userData.moodSprite = null;
         }
       }
 

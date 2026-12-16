@@ -1696,6 +1696,204 @@ window.JingSiGame = window.JingSiGame || {};
     }
   ];
 
+  /**
+   * 社會情緒學習（SEL：社會覺察）— 6 位夥伴的心情偵測與同理安慰任務
+   */
+  const NPC_EMPATHY_MISSIONS = {
+    "npc-playground-girl": {
+      npcId: "npc-playground-girl",
+      moodEmoji: "😰",
+      moodLabel: "有點緊張",
+      title: "上台朗讀前手心冒汗的小晴",
+      clueStory: "小晴坐在操場邊緊緊抓著講稿，肩膀微微發抖、深吸了好幾口氣，小聲說：「待會就要代表班上朗讀比賽了，萬一忘詞大家會不會笑我…」",
+      moodQuestion: "觀察小晴的表情和話語，她現在最主要是什麼心情？",
+      moodOptions: [
+        { text: "緊張又害怕在台上出錯", ok: true },
+        { text: "生氣想跟人吵架", ok: false },
+        { text: "覺得比賽太簡單很無聊", ok: false }
+      ],
+      replyQuestion: "哪一句話最能先「接住」小晴的感受、給她溫暖的陪伴？",
+      replyOptions: [
+        {
+          text: "「上台前會緊張是很正常的，我之前也很怕忘詞，我陪你再順一次開頭好嗎？」",
+          ok: true,
+          feedback: "小晴鬆了一口氣：「謝謝你懂我緊張的感覺！有你陪我練習，心裡安定好多！」"
+        },
+        {
+          text: "「這有什麼好怕的？你太膽小了啦，快上台就對了！」",
+          ok: false,
+          feedback: "小晴低下頭：「被說膽小，我更覺得自己做不到了…」"
+        },
+        {
+          text: "「比賽就是要拿第一名，你一定要背得一字不漏才行！」",
+          ok: false,
+          feedback: "小晴更焦慮了：「壓力好大，我腦袋一片空白了…」"
+        }
+      ],
+      selTip: "社會覺察：先認出對方的「緊張」，再用「我也曾有過類似感覺＋願意陪伴」接住情緒，比催促或責備更有力量！"
+    },
+    "npc-hallway-boy": {
+      npcId: "npc-hallway-boy",
+      moodEmoji: "😢",
+      moodLabel: "有點失落",
+      title: "作品不小心被撞倒的小宇",
+      clueStory: "小宇看著地上散開的積木模型，眼眶紅紅的、低著頭不講話。剛剛走廊人太多，大家急著排隊時不小心把他的作品碰倒了。",
+      moodQuestion: "小宇現在內心最接近哪一種感受？",
+      moodOptions: [
+        { text: "難過又有點委屈失落", ok: true },
+        { text: "開心想全部拆掉重做", ok: false },
+        { text: "得意地想跟大家炫耀", ok: false }
+      ],
+      replyQuestion: "怎麼說最能讓小宇感覺被理解與安慰？",
+      replyOptions: [
+        {
+          text: "「你花那麼多心血做好卻被撞倒，一定很難過對不對？我一起幫你把零件撿起來拼回去！」",
+          ok: true,
+          feedback: "小宇擦擦眼角：「謝謝你理解我的難過，還願意幫忙，我們一起修好它！」"
+        },
+        {
+          text: "「反正是舊積木而已，哭什麼哭，明天再做就好了！」",
+          ok: false,
+          feedback: "小宇轉過身去：「你又沒看到我做了兩節課，當然說得輕鬆…」"
+        },
+        {
+          text: "「誰叫你要拿在走廊上走，本來就很容易掉啊！」",
+          ok: false,
+          feedback: "小宇更委屈了：「我也很小心的，只是想聽一句安慰嘛…」"
+        }
+      ],
+      selTip: "社會覺察：當朋友為失去心愛事物而傷心時，先肯定他的心血與難過，不要急著說「沒什麼好哭的」或檢討他。"
+    },
+    "npc-cleaner": {
+      npcId: "npc-cleaner",
+      moodEmoji: "😔",
+      moodLabel: "有點疲憊",
+      title: "一個人整理分類桶累壞的小美",
+      clueStory: "小美擦著額頭上的汗、嘆了口大氣說：「今天好多瓶罐沒先壓扁分類，我一個人收到現在手好痠，好怕趕不上下一節課…」",
+      moodQuestion: "小美現在最主要是什麼感受？",
+      moodOptions: [
+        { text: "疲憊又擔心趕不上時間", ok: true },
+        { text: "氣得想把垃圾桶踢倒", ok: false },
+        { text: "很興奮想多收幾袋", ok: false }
+      ],
+      replyQuestion: "哪一句回應最有同理心與實際行動力？",
+      replyOptions: [
+        {
+          text: "「看你收這麼久一定累壞了！還剩哪幾袋？我分擔一邊一起收，馬上就好！」",
+          ok: true,
+          feedback: "小美露出燦爛笑容：「有人體諒又幫忙真的好感動！兩個人一起收快多了！」"
+        },
+        {
+          text: "「誰叫你自己當值日生，這本來就是你的工作啊！」",
+          ok: false,
+          feedback: "小美默默嘆氣：「雖然是值日生，但聽到這樣說心裡好孤單…」"
+        },
+        {
+          text: "「加油喔！你動作再加快一點就趕得上了！」",
+          ok: false,
+          feedback: "小美苦笑：「光說加油，我的手還是好痠、還是快來不及啊…」"
+        }
+      ],
+      selTip: "社會覺察：看見他人忙碌疲憊時，先體諒對方的辛苦再加上實際分擔，就是最溫暖的同理行動！"
+    },
+    "npc-mom": {
+      npcId: "npc-mom",
+      moodEmoji: "😟",
+      moodLabel: "有點擔心",
+      title: "工作與家務兩頭忙的媽媽",
+      clueStory: "媽媽回到家還沒換衣服就趕緊進廚房洗菜，眉頭微微皺著、揉了揉肩膀說：「今天開會好久，好擔心來不及煮好晚餐讓大家餓肚子…」",
+      moodQuestion: "從媽媽皺眉揉肩膀的動作，能讀出她現在的心情是？",
+      moodOptions: [
+        { text: "疲累又掛心家人餓肚子", ok: true },
+        { text: "對孩子生氣不開心", ok: false },
+        { text: "不想回家想出門逛街", ok: false }
+      ],
+      replyQuestion: "哪句話最能讓媽媽心頭一暖、卸下壓力？",
+      replyOptions: [
+        {
+          text: "「媽媽辛苦了！先喝杯水休息五分鐘，我來幫忙擺碗筷和擦桌子，我們不用急！」",
+          ok: true,
+          feedback: "媽媽微笑著摸摸你的頭：「寶貝好貼心，聽到這句話整天的疲勞都散掉一半了！」"
+        },
+        {
+          text: "「怎麼還沒煮好？我肚子快餓扁了，快一點啦！」",
+          ok: false,
+          feedback: "媽媽急得手忙腳亂：「對不起，媽媽已經盡量趕了…」"
+        },
+        {
+          text: "「那以後乾脆每天都買外食，不要煮了嘛！」",
+          ok: false,
+          feedback: "媽媽無奈地說：「我也想讓大家吃得健康嘛，其實只要有人搭把手就輕鬆多了。」"
+        }
+      ],
+      selTip: "社會覺察：在家庭裡觀察爸媽的表情與動作，看見他們的辛苦並用小行動分擔，就是最棒的孝順與同理！"
+    },
+    "npc-guide": {
+      npcId: "npc-guide",
+      moodEmoji: "😞",
+      moodLabel: "有點心疼",
+      title: "發現花叢被踩踏的小鹿姐姐",
+      clueStory: "小鹿姐姐蹲在公園花圃旁，輕輕扶起幾株被踩斷的小花，語氣低落地說：「這些花好不容易才開得這麼美，看到它們被踩壞真的好心疼…」",
+      moodQuestion: "小鹿姐姐蹲在花圃旁流露出的心情是？",
+      moodOptions: [
+        { text: "心疼花朵受傷與難過", ok: true },
+        { text: "覺得花太佔空間想拔掉", ok: false },
+        { text: "生氣想把公園大門鎖起來", ok: false }
+      ],
+      replyQuestion: "怎麼回應最能展現對她與大自然的同理？",
+      replyOptions: [
+        {
+          text: "「看這麼美的花被踩斷真的很心疼……我幫你一起輕輕扶好鬆土，也提醒大家走在步道上！」",
+          ok: true,
+          feedback: "小鹿姐姐眼睛亮了起來：「謝謝你和我有同樣愛護生命的心！有你一起守護真好！」"
+        },
+        {
+          text: "「反正花還會再長出來，不用這麼在意啦！」",
+          ok: false,
+          feedback: "小鹿姐姐輕聲說：「每一朵花都是一個生命，如果大家都不在意，公園就不再美麗了。」"
+        },
+        {
+          text: "「一定是別班同學亂踩的，快去抓出來罰站！」",
+          ok: false,
+          feedback: "小鹿姐姐搖搖頭：「生氣指責沒辦法救回花朵，我們需要的是更多人懂得疼惜。」"
+        }
+      ],
+      selTip: "社會覺察：同理心不只對人，也能延伸到體貼照護者的心血與萬物生命！"
+    },
+    "npc-shopkeeper": {
+      npcId: "npc-shopkeeper",
+      moodEmoji: "😣",
+      moodLabel: "有點困擾",
+      title: "收到未清洗回收物而困擾的老闆",
+      clueStory: "店老闆正拿著抹布擦拭客人丟錯的飲料杯，皺著眉苦惱地說：「這些塑膠杯裡面還有沒喝完的飲料和吸管，弄得整袋都黏答答的，分類人員會好辛苦…」",
+      moodQuestion: "店老闆現在的心情最主要是什麼？",
+      moodOptions: [
+        { text: "因大家沒洗淨分類而感到困擾無奈", ok: true },
+        { text: "嫌客人來買飲料太吵", ok: false },
+        { text: "覺得環保分類沒什麼用", ok: false }
+      ],
+      replyQuestion: "哪一句話最能體諒老闆和環保志工的辛苦？",
+      replyOptions: [
+        {
+          text: "「光看就覺得清理好辛苦！我來幫忙把水倒掉沖一下，以後喝完也一定先洗乾淨再回收！」",
+          ok: true,
+          feedback: "店老闆開心地笑開了：「你真的好懂事！懂得體諒後端處理人員的辛苦，環保才能做得長久！」"
+        },
+        {
+          text: "「沒關係啦，回收場本來就會全部重新洗一次吧？」",
+          ok: false,
+          feedback: "店老闆嘆氣說：「其實油汙會汙染旁邊的廢紙，好多資源就這樣報廢了，很可惜呢。」"
+        },
+        {
+          text: "「那你把回收桶收起來不就不用清了！」",
+          ok: false,
+          feedback: "店老闆搖頭：「我還是想讓大家方便做環保，只是希望大家多一份體諒的心。」"
+        }
+      ],
+      selTip: "社會覺察：懂得站在「為我們處理回收的人」立場思考，就會自然願意多花五秒沖洗分類！"
+    }
+  };
+
   window.JingSiGame.ZONE_META = ZONE_META;
   window.JingSiGame.CATEGORY_META = CATEGORY_META;
   window.JingSiGame.SEL_META = SEL_META;
@@ -1708,4 +1906,5 @@ window.JingSiGame = window.JingSiGame || {};
   window.JingSiGame.APHORISMS = APHORISMS;
   window.JingSiGame.SCENARIO_STATIONS = SCENARIO_STATIONS;
   window.JingSiGame.NPCS = NPCS;
+  window.JingSiGame.NPC_EMPATHY_MISSIONS = NPC_EMPATHY_MISSIONS;
 })();

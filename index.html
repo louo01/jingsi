@@ -150,6 +150,7 @@
         <div class="npc-aphorism-pill hidden" id="npc-aphorism-pill"></div>
         <p id="npc-text"></p>
         <div class="npc-bubble-actions">
+          <button class="ac-btn small empathy-btn hidden" id="btn-npc-empathy">💞 關心他的心情</button>
           <button class="ac-btn accent small hidden" id="btn-npc-challenge">🎯 我要挑戰靜思語</button>
           <button class="ac-btn-triangle" id="btn-npc-next" aria-label="下一句"><span>▼</span></button>
         </div>
@@ -633,6 +634,50 @@
             <button class="ac-btn accent" id="btn-mg-replay" type="button">🎮 再挑戰一次</button>
             <button class="ac-btn primary" id="btn-mg-done" type="button">回到地圖探索</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEL Social Awareness: NPC Empathy Mission Modal -->
+    <div id="empathy-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="ac-modal empathy-sheet">
+        <button class="modal-close" id="btn-close-empathy" aria-label="關閉">✕</button>
+        <div class="modal-ribbon">💞 社會情緒學習（SEL：社會覺察）・心情偵測與同理安慰</div>
+        <div class="modal-hero">
+          <div class="modal-hero-icon" id="empathy-hero-icon">😰</div>
+          <div>
+            <h2 id="empathy-title">關心夥伴的心情</h2>
+            <p class="modal-subtitle" id="empathy-subtitle">觀察對方的表情與處境，試著讀懂情緒並給出溫暖回應！</p>
+          </div>
+        </div>
+
+        <div class="modal-content-scroll empathy-scroll">
+          <div class="empathy-clue-box" id="empathy-clue-box">
+            <span class="empathy-mood-pill" id="empathy-mood-pill">😰 觀察線索</span>
+            <p id="empathy-clue-text"></p>
+          </div>
+
+          <div class="empathy-step-box" id="empathy-step1">
+            <div class="empathy-step-title" id="empathy-mood-q">1️⃣ 讀懂心情：他／她現在最主要是什麼感受？</div>
+            <div class="empathy-options" id="empathy-mood-options"></div>
+          </div>
+
+          <div class="empathy-step-box hidden" id="empathy-step2">
+            <div class="empathy-step-title" id="empathy-reply-q">2️⃣ 同理回應：哪一句話最能先「接住」對方的感受？</div>
+            <div class="empathy-options" id="empathy-reply-options"></div>
+          </div>
+
+          <div class="empathy-feedback hidden" id="empathy-feedback"></div>
+
+          <div class="empathy-complete-box hidden" id="empathy-complete-box">
+            <div class="empathy-complete-title" id="empathy-complete-title">💖 同理安慰成功！</div>
+            <p class="empathy-sel-tip" id="empathy-sel-tip"></p>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="stamp-badge" id="empathy-progress-badge">同理關懷 0 / 6</div>
+          <button class="ac-btn primary" id="btn-empathy-done" type="button">回到地圖探索</button>
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@
     SEL_META,
     SCENARIO_STATIONS,
     NPCS,
+    NPC_EMPATHY_MISSIONS,
     ZONE_META,
     sound,
     WORLD_WIDTH,
@@ -51,6 +52,7 @@
   const GOLD_TOKENS_KEY = "jingsi_gold_tokens_v1";
   const GOLD_APHORISMS_KEY = "jingsi_gold_aph_v1";
   const MINIGAME_TICKETS_KEY = "jingsi_mg_tickets_v1";
+  const EMPATHY_SOLVED_KEY = "jingsi_empathy_solved_v1";
 
   const RESOURCE_TYPES = ["bottle", "paper", "can", "battery", "plastic"];
   const MAX_ACTIVE_RECYCLE_ITEMS = 8; // 較原本 12 個減少三分之一
@@ -117,6 +119,7 @@
         goldTokens: this.loadNumber(GOLD_TOKENS_KEY),
         goldAphorisms: this.loadSet(GOLD_APHORISMS_KEY),
         minigameTickets: this.loadMinigameTickets(),
+        empathySolved: this.loadSet(EMPATHY_SOLVED_KEY),
         activeStation: null,
         nearRecycleStation: false,
         nearbyNpc: null,
@@ -198,8 +201,27 @@
       this.elNpcName = document.getElementById("npc-nameplate");
       this.elNpcAphorism = document.getElementById("npc-aphorism-pill");
       this.elNpcText = document.getElementById("npc-text");
+      this.elBtnNpcEmpathy = document.getElementById("btn-npc-empathy");
       this.elBtnNpcChallenge = document.getElementById("btn-npc-challenge");
       this.elBtnNpcNext = document.getElementById("btn-npc-next");
+
+      this.elEmpathyModal = document.getElementById("empathy-modal");
+      this.elEmpathyHeroIcon = document.getElementById("empathy-hero-icon");
+      this.elEmpathyTitle = document.getElementById("empathy-title");
+      this.elEmpathySubtitle = document.getElementById("empathy-subtitle");
+      this.elEmpathyMoodPill = document.getElementById("empathy-mood-pill");
+      this.elEmpathyClueText = document.getElementById("empathy-clue-text");
+      this.elEmpathyStep1 = document.getElementById("empathy-step1");
+      this.elEmpathyMoodQ = document.getElementById("empathy-mood-q");
+      this.elEmpathyMoodOptions = document.getElementById("empathy-mood-options");
+      this.elEmpathyStep2 = document.getElementById("empathy-step2");
+      this.elEmpathyReplyQ = document.getElementById("empathy-reply-q");
+      this.elEmpathyReplyOptions = document.getElementById("empathy-reply-options");
+      this.elEmpathyFeedback = document.getElementById("empathy-feedback");
+      this.elEmpathyCompleteBox = document.getElementById("empathy-complete-box");
+      this.elEmpathyCompleteTitle = document.getElementById("empathy-complete-title");
+      this.elEmpathySelTip = document.getElementById("empathy-sel-tip");
+      this.elEmpathyProgressBadge = document.getElementById("empathy-progress-badge");
 
       this.elQuizModal = document.getElementById("quiz-modal");
       this.elQuizRibbon = document.getElementById("quiz-ribbon");
@@ -684,6 +706,25 @@
         }
       });
 
+      this.elBtnNpcEmpathy?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!this.npcSession) return;
+        const npc = this.npcSession.npc;
+        sound.playClick();
+        this.closeNpcDialogue();
+        this.openEmpathyMission(npc);
+      });
+
+      document.getElementById("btn-close-empathy")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeEmpathyModal();
+      });
+
+      document.getElementById("btn-empathy-done")?.addEventListener("click", () => {
+        sound.playClick();
+        this.closeEmpathyModal();
+      });
+
       this.elNpcBox.querySelector(".npc-bubble").addEventListener("click", () => this.advanceNpcDialogue());
 
       document.getElementById("handbook-tabs").addEventListener("click", (e) => {
@@ -811,11 +852,15 @@
           const npc = hit.item;
           const aph = APHORISM_MAP.get(npc.aphorismId);
           const stats = getNpcQuizStats(npc, this.state.solvedQuestions);
+          const empMission = NPC_EMPATHY_MISSIONS?.[npc.id];
+          const empHint = empMission && !this.state.empathySolved.has(npc.id)
+            ? `｜${empMission.moodEmoji} ${empMission.moodLabel}（需同理關懷）`
+            : "";
           if (stats.hasQuiz) {
             const statusText = stats.allDone ? "✅ 已完成" : `已完成 ${stats.solved}/${stats.total} 題`;
-            this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}（${statusText}）— 點擊找他互動！`;
+            this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}（${statusText}${empHint}）— 點擊找他互動！`;
           } else {
-            this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}：『${aph ? aph.quote : ""}』— 點擊過去找他聊聊！`;
+            this.elWorldMapHover.textContent = `${npc.emoji} ${npc.name}：『${aph ? aph.quote : ""}』${empHint}— 點擊過去找他聊聊！`;
           }
         } else {
           this.elWorldMapHover.textContent = "點擊地圖上的任何情境站（圓點）、回收兌換站、人物或空白處，就能立刻傳送過去探索！";
@@ -1051,6 +1096,19 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(npc.emoji, nx, ny + 0.5);
+
+        const empMission = NPC_EMPATHY_MISSIONS?.[npc.id];
+        if (empMission && !this.state.empathySolved.has(npc.id)) {
+          ctx.fillStyle = "#fdf2f8";
+          ctx.strokeStyle = "#ec4899";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(nx + 9, ny - 9, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = "9px sans-serif";
+          ctx.fillText(empMission.moodEmoji, nx + 9, ny - 8.5);
+        }
 
         if (npcShortLabels[npc.id]) {
           const lbl = allDone ? `${npcShortLabels[npc.id]} ✅` : npcShortLabels[npc.id];
@@ -1756,7 +1814,8 @@
         (this.elRecycleModal && !this.elRecycleModal.classList.contains("hidden")) ||
         (this.elLeaderboardModal && !this.elLeaderboardModal.classList.contains("hidden")) ||
         (this.elBreathModal && !this.elBreathModal.classList.contains("hidden")) ||
-        (this.elMinigameModal && !this.elMinigameModal.classList.contains("hidden"))
+        (this.elMinigameModal && !this.elMinigameModal.classList.contains("hidden")) ||
+        (this.elEmpathyModal && !this.elEmpathyModal.classList.contains("hidden"))
       );
     }
 
@@ -1769,6 +1828,7 @@
       this.closeLeaderboardModal();
       this.closeBreathModal();
       this.closeMinigameModal();
+      this.closeEmpathyModal();
       sound.setQuizMusic(false);
       this.updateMusicLabel();
     }
@@ -1968,7 +2028,14 @@
           this.updateProgressUI();
         }
       }
-      this.showToast(`${nearestNpc.emoji} ${nearestNpc.name}：「${replyLines[emote] || "你好呀！"}」${greetBonus}`);
+      const empMission = NPC_EMPATHY_MISSIONS?.[nearestNpc.id];
+      const needsEmpathy = Boolean(empMission && !this.state.empathySolved.has(nearestNpc.id));
+      const empathyHint =
+        needsEmpathy && ["😊", "🌸", "🪷", "🙏"].includes(emote)
+          ? "（看到你這麼溫暖，心情好一點了！點我選擇「💞 關心他的心情」聊聊好嗎？）"
+          : "";
+
+      this.showToast(`${nearestNpc.emoji} ${nearestNpc.name}：「${replyLines[emote] || "你好呀！"}」${greetBonus}${empathyHint}`);
     }
 
     clearBreathTimers() {
@@ -2089,8 +2156,20 @@
       this.state.moveTarget = null;
       this.npcSession = { npc, index: 0, typing: false, fullText: "" };
       const stats = getNpcQuizStats(npc, this.state.solvedQuestions);
-      this.elNpcName.textContent = `${npc.emoji} ${npc.name}（${npc.role}）${stats.allDone ? "・✅ 已完成" : ""}`;
+      const empMission = NPC_EMPATHY_MISSIONS?.[npc.id];
+      const empPending = Boolean(empMission && !this.state.empathySolved.has(npc.id));
+      const moodTag = empPending ? `・${empMission.moodEmoji} ${empMission.moodLabel}` : "";
+      this.elNpcName.textContent = `${npc.emoji} ${npc.name}（${npc.role}）${stats.allDone ? "・✅ 已完成" : ""}${moodTag}`;
       this.elNpcName.classList.toggle("done", stats.allDone);
+
+      if (this.elBtnNpcEmpathy) {
+        this.elBtnNpcEmpathy.classList.toggle("hidden", !empMission);
+        if (empMission) {
+          this.elBtnNpcEmpathy.textContent = empPending
+            ? `💞 關心心情（${empMission.moodEmoji} ${empMission.moodLabel}）`
+            : "💞 再次傾聽關懷 ✅";
+        }
+      }
 
       const aph = APHORISM_MAP.get(npc.aphorismId);
       if (aph && this.elNpcAphorism && (!stats.hasQuiz || stats.allDone)) {
@@ -2128,6 +2207,141 @@
       this.npcSession = null;
       this.elNpcBox.classList.add("hidden");
       this.updateLiveCard(this.state.activeStation || (this.state.nearRecycleStation ? RECYCLE_STATION : null));
+    }
+
+    closeEmpathyModal() {
+      this.elEmpathyModal?.classList.add("hidden");
+    }
+
+    openEmpathyMission(npc) {
+      const mission = NPC_EMPATHY_MISSIONS?.[npc.id];
+      if (!mission || !this.elEmpathyModal) return;
+      this.closeAllModals();
+
+      const totalMissions = Object.keys(NPC_EMPATHY_MISSIONS).length;
+      const alreadyDone = this.state.empathySolved.has(npc.id);
+
+      if (this.elEmpathyHeroIcon) this.elEmpathyHeroIcon.textContent = alreadyDone ? "💖" : mission.moodEmoji;
+      if (this.elEmpathyTitle) this.elEmpathyTitle.textContent = mission.title;
+      if (this.elEmpathySubtitle) {
+        this.elEmpathySubtitle.textContent = `${npc.emoji} ${npc.name}（${npc.role}）— 觀察表情線索並給予同理安慰`;
+      }
+      if (this.elEmpathyMoodPill) {
+        this.elEmpathyMoodPill.textContent = alreadyDone
+          ? "💖 已同理關懷完成"
+          : `${mission.moodEmoji} 目前狀態：${mission.moodLabel}`;
+      }
+      if (this.elEmpathyClueText) this.elEmpathyClueText.textContent = mission.clueStory;
+      if (this.elEmpathyMoodQ) this.elEmpathyMoodQ.textContent = `1️⃣ 讀懂心情：${mission.moodQuestion}`;
+      if (this.elEmpathyReplyQ) this.elEmpathyReplyQ.textContent = `2️⃣ 同理回應：${mission.replyQuestion}`;
+      if (this.elEmpathyProgressBadge) {
+        this.elEmpathyProgressBadge.textContent = `同理關懷 ${this.state.empathySolved.size} / ${totalMissions}`;
+      }
+
+      this.elEmpathyFeedback?.classList.add("hidden");
+      this.elEmpathyCompleteBox?.classList.add("hidden");
+      this.elEmpathyStep2?.classList.add("hidden");
+      this.elEmpathyStep1?.classList.remove("hidden");
+
+      if (this.elEmpathyMoodOptions) {
+        this.elEmpathyMoodOptions.innerHTML = "";
+        const shuffledMoods = this.shuffleArray([...mission.moodOptions]);
+        shuffledMoods.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "empathy-opt-btn";
+          btn.textContent = opt.text;
+          btn.addEventListener("click", () => {
+            if (opt.ok) {
+              btn.classList.add("correct");
+              this.elEmpathyMoodOptions.querySelectorAll(".empathy-opt-btn").forEach((b) => {
+                b.disabled = true;
+              });
+              sound.playCorrect();
+              if (this.elEmpathyFeedback) {
+                this.elEmpathyFeedback.className = "empathy-feedback good";
+                this.elEmpathyFeedback.textContent = "💡 觀察得很敏銳！你成功讀懂了對方的情緒線索，接著試著安慰他／她吧！";
+                this.elEmpathyFeedback.classList.remove("hidden");
+              }
+              this.renderEmpathyStep2(mission, npc);
+            } else {
+              btn.classList.add("wrong");
+              btn.disabled = true;
+              sound.playWrong();
+              if (this.elEmpathyFeedback) {
+                this.elEmpathyFeedback.className = "empathy-feedback";
+                this.elEmpathyFeedback.textContent = "💭 再仔細看看上方的表情與動作線索，再猜猜他的真實心情喔！";
+                this.elEmpathyFeedback.classList.remove("hidden");
+              }
+            }
+          });
+          this.elEmpathyMoodOptions.appendChild(btn);
+        });
+      }
+
+      this.elEmpathyModal.classList.remove("hidden");
+    }
+
+    renderEmpathyStep2(mission, npc) {
+      if (!this.elEmpathyStep2 || !this.elEmpathyReplyOptions) return;
+      this.elEmpathyReplyOptions.innerHTML = "";
+      this.elEmpathyStep2.classList.remove("hidden");
+
+      const shuffledReplies = this.shuffleArray([...mission.replyOptions]);
+      shuffledReplies.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "empathy-opt-btn";
+        btn.textContent = opt.text;
+        btn.addEventListener("click", () => {
+          if (opt.ok) {
+            btn.classList.add("correct");
+            this.elEmpathyReplyOptions.querySelectorAll(".empathy-opt-btn").forEach((b) => {
+              b.disabled = true;
+            });
+            if (this.elEmpathyFeedback) {
+              this.elEmpathyFeedback.className = "empathy-feedback good";
+              this.elEmpathyFeedback.textContent = opt.feedback;
+              this.elEmpathyFeedback.classList.remove("hidden");
+            }
+            const isFirstTime = !this.state.empathySolved.has(npc.id);
+            let rewardMsg = "💖 再次練習溫暖的同理心傾聽，太棒了！";
+            if (isFirstTime) {
+              this.state.empathySolved.add(npc.id);
+              this.saveSet(EMPATHY_SOLVED_KEY, this.state.empathySolved);
+              this.state.score += 80;
+              this.saveScore();
+              const resKey = RESOURCE_TYPES[(this.state.empathySolved.size - 1) % RESOURCE_TYPES.length];
+              const rMeta = RECYCLE_RESOURCE_META[resKey];
+              this.grantResource(resKey, 1);
+              this.updateProgressUI();
+              rewardMsg = `💖 成功安慰 ${npc.name}！獲得社會覺察積分 +80 分與 ${rMeta.icon} ${rMeta.name} ×1！`;
+            }
+            const totalMissions = Object.keys(NPC_EMPATHY_MISSIONS).length;
+            if (this.elEmpathyHeroIcon) this.elEmpathyHeroIcon.textContent = "💖";
+            if (this.elEmpathyMoodPill) this.elEmpathyMoodPill.textContent = "💖 心情放晴囉！";
+            if (this.elEmpathyCompleteTitle) this.elEmpathyCompleteTitle.textContent = rewardMsg;
+            if (this.elEmpathySelTip) this.elEmpathySelTip.textContent = mission.selTip;
+            if (this.elEmpathyProgressBadge) {
+              this.elEmpathyProgressBadge.textContent = `同理關懷 ${this.state.empathySolved.size} / ${totalMissions}`;
+            }
+            this.elEmpathyCompleteBox?.classList.remove("hidden");
+            this.renderer.triggerVillagerReaction(npc.id, "💖");
+            sound.playItemGet();
+            this.showToast(rewardMsg);
+          } else {
+            btn.classList.add("wrong");
+            btn.disabled = true;
+            sound.playWrong();
+            if (this.elEmpathyFeedback) {
+              this.elEmpathyFeedback.className = "empathy-feedback";
+              this.elEmpathyFeedback.textContent = opt.feedback;
+              this.elEmpathyFeedback.classList.remove("hidden");
+            }
+          }
+        });
+        this.elEmpathyReplyOptions.appendChild(btn);
+      });
     }
 
     typeNpcLine(text) {
@@ -2544,7 +2758,8 @@
           this.state.gardenUpgrades.size > 0 ||
           this.state.blanketsDonated > 0 ||
           this.state.unlockedTitles.size > 0 ||
-          this.state.goldAphorisms.size > 0
+          this.state.goldAphorisms.size > 0 ||
+          this.state.empathySolved.size > 0
       );
     }
 
@@ -2580,7 +2795,8 @@
         EQUIPPED_TITLE_KEY,
         GOLD_TOKENS_KEY,
         GOLD_APHORISMS_KEY,
-        MINIGAME_TICKETS_KEY
+        MINIGAME_TICKETS_KEY,
+        EMPATHY_SOLVED_KEY
       ];
       for (const k of keysToClear) {
         try {
@@ -2610,6 +2826,7 @@
       this.state.goldTokens = 0;
       this.state.goldAphorisms = new Set();
       this.state.minigameTickets = 1;
+      this.state.empathySolved = new Set();
       this.state.playerName = "";
       this.state.sessionId = this.createNewSessionId();
       this.state.pendingAllClearLeaderboard = false;
@@ -2983,7 +3200,9 @@
         const solvedCount = items.filter((a) => solvedAphorismIds.has(a.id)).length;
         chips.push(`<span class="sel-stat-chip">${meta.icon} ${meta.name} ${solvedCount}/${items.length}</span>`);
       }
+      const empTotal = NPC_EMPATHY_MISSIONS ? Object.keys(NPC_EMPATHY_MISSIONS).length : 6;
       chips.push(`<span class="sel-stat-chip practiced">🌱 生活實踐 ${this.state.practicedAphorisms.size}/50</span>`);
+      chips.push(`<span class="sel-stat-chip">💞 同理關懷 ${this.state.empathySolved.size}/${empTotal}</span>`);
       chips.push(`<span class="sel-stat-chip gold">✨ 金色典藏 ${this.state.goldAphorisms.size}/50（券 ${this.state.goldTokens}）</span>`);
       this.elHandbookSelBar.innerHTML = chips.join("");
     }

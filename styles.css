@@ -2867,3 +2867,140 @@ body.touch-device .ac-action-circle {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* 方案 3：社會覺察・NPC 心情偵測與同理安慰任務 */
+.empathy-btn {
+  background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%);
+  border-color: #ec4899;
+  color: #9d174d;
+}
+
+.empathy-sheet {
+  width: min(680px, 95vw);
+}
+
+.empathy-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empathy-clue-box {
+  background: #fdf2f8;
+  border: 2.5px solid #f9a8d4;
+  border-radius: 18px;
+  padding: 12px 14px;
+}
+
+.empathy-mood-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #f472b6;
+  color: #9d174d;
+  font-size: 12px;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.empathy-clue-box p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #4a2538;
+}
+
+.empathy-step-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.empathy-step-box.hidden {
+  display: none;
+}
+
+.empathy-step-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: #3c2e21;
+}
+
+.empathy-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.empathy-opt-btn {
+  text-align: left;
+  padding: 10px 13px;
+  border-radius: 14px;
+  border: 2.5px solid #e7d9b5;
+  background: #fffdf7;
+  color: #3c2e21;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.12s, background 0.12s;
+}
+
+.empathy-opt-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #ec4899;
+  background: #fdf2f8;
+}
+
+.empathy-opt-btn.correct {
+  border-color: #22c55e;
+  background: #ecfdf5;
+  color: #166534;
+}
+
+.empathy-opt-btn.wrong {
+  border-color: #f87171;
+  background: #fef2f2;
+  color: #991b1b;
+  opacity: 0.78;
+}
+
+.empathy-feedback {
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  background: #fff7ed;
+  border: 2px solid #fdba74;
+  color: #9a3412;
+}
+
+.empathy-feedback.good {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+.empathy-complete-box {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fdf2f8 0%, #fef3c7 100%);
+  border: 2.5px solid #f472b6;
+}
+
+.empathy-complete-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #9d174d;
+  margin-bottom: 5px;
+}
+
+.empathy-sel-tip {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5c4632;
+}
