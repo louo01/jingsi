@@ -501,8 +501,8 @@
         sound.playClick();
         const next = this.state.player.avatarStyle === "boy" ? "girl" : "boy";
         const names = {
-          boy: "👦 活力小男生",
-          girl: "👧 氣質小女生"
+          boy: "👦 活潑小男生",
+          girl: "👧 活力小女生"
         };
         this.state.player.avatarStyle = next;
         document.querySelectorAll(".avatar-opt").forEach((b) => {
