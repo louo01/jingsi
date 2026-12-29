@@ -24,10 +24,12 @@ SOFTWARE.
 THIRD-PARTY CONTENT & NOTICES (Excluded from the MIT License above):
 
 1. Quoted Texts (《靜思語》):
-   The 50 aphorisms quoted in jingsiData.js remain the copyrighted work
-   of their original author and publisher (靜思人文 / Jing Si Publications)
-   and are included strictly for non-commercial educational purposes.
-   They are NOT licensed under the MIT License.
+   The 50 aphorisms quoted in jingsiData.js are used under authorization
+   from 靜思人文志業股份有限公司 (Jing Si Publications Co., Ltd.) strictly
+   for the agreed non-commercial educational purposes. Without prior written
+   consent from the copyright owner, any reproduction, adaptation, distribution,
+   or public transmission beyond the authorized scope is prohibited, unless
+   otherwise provided by law. They are NOT licensed under the MIT License.
 
 2. Three.js (three.min.js):
    Copyright 2010-2022 Three.js Authors
