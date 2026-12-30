@@ -1934,6 +1934,15 @@ kbd {
   align-self: center;
 }
 
+.welcome-credits {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ac-text);
+  text-align: center;
+  margin-top: 2px;
+  margin-bottom: -2px;
+}
+
 .welcome-disclaimer {
   font-size: 11px;
   color: var(--ac-text-soft);
